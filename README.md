@@ -63,6 +63,7 @@ src/
   pages/[lang]/learn.astro  history, calculation and quick facts
   pages/[lang]/chart.astro  birth chart form and result
   pages/[lang]/galaxy.astro star lines, archetypes, fixed stars, Maya day signs
+  pages/404.astro, pages/sitemap.xml.js
   pages/cities/             birthplace search files, generated at build time
   styles/global.css
 test/                      node:test checks for the calculations
@@ -89,7 +90,7 @@ Pages for the new language are generated automatically.
 
 ## Deployment
 
-Every push to `main` runs `.github/workflows/deploy.yml`: tests, build, then publish `dist/` to the `gh-pages` branch.
+Every push to `main` runs `.github/workflows/deploy.yml`: tests, build, then publish `dist/` to the `gh-pages` branch. Pull requests run the same tests and build without publishing.
 In the repository settings, **Pages → Build and deployment → Source** must be set to *Deploy from a branch*, branch `gh-pages`, folder `/ (root)`.
 
 ## Accuracy notes

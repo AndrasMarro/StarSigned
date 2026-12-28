@@ -37,7 +37,7 @@ const ticks = Array.from({ length: 72 }, (_, k) => [pt(380, k * 5), pt(k % 6 ? 3
       </div>
 
       <div class="zodiac" data-zodiac>
-        <svg class="zodiac-svg" viewBox="-400 -400 800 800" role="img" aria-label={t.wheelTitle}>
+        <svg class="zodiac-svg" viewBox="-400 -400 800 800" role="group" aria-label={t.wheelTitle}>
           <g data-ticks>
             {ticks.map(([a, b]) => <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />)}
           </g>
