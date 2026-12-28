@@ -1,29 +1,36 @@
 # StarSigned
 
-**Your zodiac sign, birth chart and place in the galaxy.** A fast, bilingual (English / Deutsch) astrology site with full birth charts, numerology, fixed stars, 3D skies and fresh readings every day.
+**Your birth chart, your day and your place in the galaxy.** A fast, bilingual (English / Deutsch) astrology site that calculates everything in the browser.
 
 **Live:** https://andrasmarro.github.io/StarSigned/
 
 ---
 
+## How the site is organised
+
+Five places, always one tap away (tab bar on phones, top navigation on wide screens):
+
+| | |
+|---|---|
+| **Home** | One field for your birth date, a one-minute 3D video tour, the solar system right now |
+| **Today** | Daily horoscope for your sign, the Moon, where the planets are, what is retrograde, and a calendar of moons, eclipses, sign changes and meteor showers |
+| **My chart** | One personal page with tabs: overview, planets, today, numbers, galaxy, world map, traditions |
+| **Match** | Two birth dates, one honest comparison |
+| **Explore** | Everything behind it: zodiac wheel, planets, houses and aspects, stars and galaxy, numerology, world traditions, history and method, and a page for each sign |
+
 ## Features
 
-- **Birth chart.** Name, date, time and birthplace give you the ascendant, midheaven, houses, all planets, aspects, element balance and today's transits. Over 135,000 places are searchable, with historical time zones and summer time.
-- **Numerology.** Life path, birthday, personal year, expression, soul urge, personality and maturity numbers, plus the numbers missing in your name.
-- **Galactic horoscope.** Star line (Sirius, Pleiades, Arcturus, Orion, Andromeda, Lyra, Alpha Centauri, Draco), one of twelve soul archetypes, contacts between your planets and bright fixed stars or the Galactic Center, and your Maya day sign. A galaxy page explains them all.
-- **3D.** A solar system with planets at their real positions and a time slider, every constellation as a turnable model with real star distances, and an armillary sphere in the hero. About 8 KB of own code instead of a 3D framework.
+- **Birth chart.** A date alone is enough. Time and place add the ascendant, midheaven, houses and Moon aspects. Over 135,000 places are searchable, with historical time zones and summer time.
+- **World map (astrocartography).** A 3D globe with the lines where each planet was rising, setting, highest or lowest when you were born. Check any place on Earth.
+- **Match.** Compares Sun, Moon, Mercury, Venus and Mars of two people, plus elements, life path numbers and Chinese signs.
+- **Numerology, star lines, archetypes, Chinese zodiac, lunar mansions, Moon types, Maya day signs.** Each result links to a page that explains it.
+- **3D with full screen.** Solar system with time travel, constellations with real star distances, globe. On phones a finger on the page always scrolls; a tap opens full screen, where one finger turns and two fingers zoom. About 12 KB of own code instead of a 3D framework.
+- **Video tour.** Rendered from real 3D scenes in this repository (`scripts/video`), with chapters and a text version. It loads only when played.
+- **Interactive zodiac wheel.** Spins with momentum, filters by element. On touch screens the first tap previews a sign, the second opens it.
 - **Easy date entry.** Day, month and year are plain fields, so nobody scrolls through decades in a mobile date picker.
-- **Private.** The chart is calculated in the browser. Name, time and place are never sent anywhere. The place search only downloads a file named after the first two letters typed. Input is kept in `sessionStorage` until the tab closes.
-- **Birthday finder.** Enter a date and get your sun sign, decan (with co-ruling sign), cusp detection, numerology life path number and the weekday you were born.
-- **Interactive zodiac wheel.** A round overview of all twelve signs that slowly rotates, spins when dragged (with momentum), pauses on hover and filters by element. On touch screens the first tap previews a sign, the second opens it. Each element has its own colour.
-- **12 in-depth sign profiles.** Element, modality, ruling planet, house, gemstone, lucky day and numbers, body area, opposite sign, strengths, weaknesses, love, career and best matches. A "closer look" section explains what the element, quality, ruling planet, house, body area and polarity actually mean for the sign.
-- **Nice to know.** Every sign page has its mythology, its constellation in the night sky and a fun fact. Birthday results also show the sidereal (Vedic) sign and the constellation the Sun was actually in, including Ophiuchus.
-- **Learn page.** History of the zodiac from Babylon to newspaper horoscopes, how sun signs are calculated, why signs are not constellations (precession) and exactly how this site computes everything.
-- **The sky today.** Live moon phase with illumination, the sign the Moon and Sun are in, plus the next full and new moon.
-- **Daily horoscopes.** A new reading for every sign each day, with love / career / wellbeing ratings, mood, lucky number and colour. Every visitor sees the same reading for the same day.
-- **Motion.** Staggered spring-eased scroll reveals, and native cross-page View Transitions: the sign glyph morphs from the grid into the sign page. All motion respects `prefers-reduced-motion`.
-- **English and German.** Every page exists in both languages, with `hreflang` links and automatic language detection on the start page.
-- **Accessible and calm.** Semantic HTML, keyboard friendly, 44px touch targets, works without JavaScript (except the finder) and respects `prefers-reduced-motion`.
+- **Private.** Name, time and place are never sent anywhere. The place search only downloads a file named after the first two letters typed. Input stays in the tab (`sessionStorage`); it is kept on the device only if you tick "Remember me", and one button deletes it.
+- **Shooting stars.** One crosses the background every minute or two.
+- **Accessible and calm.** Semantic HTML, keyboard friendly, 44px touch targets, `prefers-reduced-motion` respected. Texts and sign pages work without JavaScript.
 
 ## Why Astro
 
@@ -31,7 +38,7 @@ The site is built with [Astro](https://astro.build), the best fit for a content 
 
 | | |
 |---|---|
-| **Static HTML** | All 35 pages are pre-rendered at build time. No server, no framework runtime. |
+| **Static HTML** | All 50 pages are pre-rendered at build time. No server, no framework runtime. |
 | **Tiny JavaScript** | Only the date-dependent parts run in the browser. The ephemeris, 3D scenes and place data load only when they are needed. React/Vue/Angular/Blazor would ship a whole runtime for the same result. |
 | **Self-hosted fonts** | Instrument Serif and Geist are bundled via Fontsource. No third-party requests. |
 | **Zero-cost hosting** | Plain files, deployed to GitHub Pages by a GitHub Action. |
@@ -53,19 +60,25 @@ src/
     chart-view.js turns a chart into HTML and SVG
     scene3d.js    small 3D engine on canvas; orrery.js and figure3d.js are the scenes
     stars.json    star positions and distances, generated by scripts/stars.mjs
-    form.js       birth date fields; fold.js: accent-free names
-  components/              BirthDate (date fields), Orrery (solar system with time slider)
-  layouts/Base.astro       document shell, nav, language switch, SEO tags
+    globe.js      3D globe with planet lines; land.json is generated by scripts/land.mjs
+    scene.js      full screen for every 3D scene, lazy start
+    almanac.js    sky calendar: moons, eclipses, sign changes, retrogrades, meteor showers, solar return
+    match.js      comparison of two charts; match-view.js, today-view.js: their HTML
+    traditions.js Chinese year, lunar mansion, Moon type
+    atlas.js      texts: planets, houses, aspects, traditions, meteor showers, map lines, history (sources in docs/research.md)
+    ui.js         copy for navigation, home, today, chart tabs, match and explore
+    profile.js    the visitor's own birth details, kept in this browser only
+    form.js       birth detail fields and place search; fold.js: accent-free names
+    meteors.js    the shooting stars; video.js: chapters of the video tour
+  components/              form fields, solar system, video, icons, topic navigation
+  layouts/Base.astro       document shell, navigation, language switch, SEO tags
   pages/index.astro        redirects to /en/ or /de/ based on browser language
-  pages/[lang]/index.astro home: hero, sky today, daily horoscopes, sign grid
-  pages/[lang]/[sign].astro sign profile with personal, daily and closer-look panels
-  pages/[lang]/wheel.astro  rotating, draggable zodiac wheel and element overview
-  pages/[lang]/learn.astro  history, calculation and quick facts
-  pages/[lang]/chart.astro  birth chart form and result
-  pages/[lang]/galaxy.astro star lines, archetypes, fixed stars, Maya day signs
+  pages/[lang]/            index, today, chart, match, explore and its topics
+  pages/[lang]/[sign].astro  sign profiles
   pages/404.astro, pages/sitemap.xml.js
   pages/cities/             birthplace search files, generated at build time
-  styles/global.css
+  styles/                  global.css: tokens and base; app.css: navigation and pages
+scripts/                   data generators and the video pipeline
 test/                      node:test checks for the calculations
 ```
 
@@ -84,7 +97,7 @@ npm run preview   # serve dist/ locally
 ### Adding a language
 
 1. Add the code to `LANGS` in `src/lib/content.js`.
-2. Add a matching entry to `UI`, `TERMS`, `SIGN_TEXT`, `DAILY` and `INFO`, plus `SIGN_LORE` and `LEARN` in `src/lib/lore.js` and every export in `src/lib/cosmos.js`.
+2. Add a matching entry to `UI`, `TERMS`, `SIGN_TEXT`, `DAILY` and `INFO`, plus `SIGN_LORE` and `LEARN` in `src/lib/lore.js` and every export in `src/lib/cosmos.js`, `src/lib/ui.js`, `src/lib/atlas.js` and `src/lib/video.js`. A test compares the shape of the languages.
 
 Pages for the new language are generated automatically.
 
@@ -102,12 +115,15 @@ In the repository settings, **Pages → Build and deployment → Source** must b
 - The sky today uses a shorter formula (Moon within about half a degree).
 - Star lines, soul archetypes and numerology are spiritual traditions, not science. The rule behind each result is explained on the galaxy page.
 - The sidereal sign uses a fixed 24-day shift (Lahiri ayanamsa), so it can differ near a boundary.
+- The match score is our own rule, explained on the page. It is a conversation starter, not a verdict.
+- Meteor shower peaks are typical dates and can shift by a day. Rates are for a perfect sky.
 - Daily readings are generated from text fragments with a date-seeded random generator. They are for entertainment, not prediction.
 
 ## Data sources
 
 - Places: [GeoNames](https://www.geonames.org) (CC BY 4.0) via `all-the-cities`
 - Stars: [HYG database](https://github.com/astronexus/HYG-Database) v4.1 (CC BY-SA 4.0). `src/lib/stars.json` is derived from it and shares that license.
+- Land outlines: [Natural Earth](https://www.naturalearthdata.com) (public domain) via `world-atlas`
 - Constellation lines: [d3-celestial](https://github.com/ofrohn/d3-celestial) by Olaf Frohn (BSD)
 
 ## License

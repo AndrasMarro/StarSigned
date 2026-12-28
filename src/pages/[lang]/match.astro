@@ -1,0 +1,57 @@
+---
+import Base from '../../layouts/Base.astro';
+import PersonFields from '../../components/PersonFields.astro';
+import { LANGS } from '../../lib/content.js';
+import { PAIR } from '../../lib/ui.js';
+
+export const getStaticPaths = () => LANGS.map((lang) => ({ params: { lang } }));
+const { lang } = Astro.params;
+const t = PAIR[lang];
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<Base lang={lang} path="match/" title={`${t.title} · StarSigned`} description={t.sub}>
+  <main class="page" data-match data-lang={lang} data-base={base}>
+    <header class="page-head"><h1>{t.title}</h1><p class="page-sub">{t.sub}</p></header>
+    <form class="match-form" novalidate>
+      <fieldset><legend>{t.you}</legend><p class="muted small" data-self hidden>{t.self}</p><PersonFields lang={lang} id="a" compact /></fieldset>
+      <fieldset><legend>{t.other}</legend><PersonFields lang={lang} id="b" compact /></fieldset>
+      <div class="actions"><button class="cta" type="submit">{t.submit}</button><p class="muted small">{t.privacy}</p></div>
+    </form>
+    <div class="match-result" data-result hidden></div>
+    <details class="how"><summary>{t.how}</summary><p>{t.howText}</p></details>
+  </main>
+</Base>
+<script>
+  import { personFields } from '../../lib/form.js';
+  import { loadProfile } from '../../lib/profile.js';
+  const root = document.querySelector('[data-match]');
+  const { lang, base } = root.dataset;
+  const form = root.querySelector('form'), result = root.querySelector('[data-result]');
+  const [a, b] = [...root.querySelectorAll('[data-person]')].map((el) => personFields(el, lang, base));
+  const me = loadProfile();
+  if (me) { a.write(me); root.querySelector('[data-self]').hidden = false; }
+  const smooth = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  async function show(one, two, jump) {
+    const { matchHTML } = await import('../../lib/match-view.js');
+    result.innerHTML = matchHTML(lang, one, two);
+    result.hidden = false;
+    if (jump) { result.scrollIntoView({ behavior: smooth }); result.querySelector('[data-focus]').focus({ preventScroll: true }); }
+    result.querySelector('[data-again]').addEventListener('click', () => {
+      b.write(null); result.hidden = true;
+      try { sessionStorage.removeItem('match'); } catch {}
+      const el = document.getElementById('b-name');
+      el.scrollIntoView({ block: 'center', behavior: smooth }); el.focus({ preventScroll: true });
+    });
+  }
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const two = b.read(), one = a.read(); // read both, so all errors show; focus ends on the first
+    if (!one || !two) return;
+    try { sessionStorage.setItem('match', JSON.stringify([one, two])); } catch {}
+    show(one, two, true);
+  });
+  // Kept for this tab, so switching language does not lose the result.
+  let pair = null;
+  try { pair = JSON.parse(sessionStorage.getItem('match')); } catch {}
+  if (pair) { a.write(pair[0]); b.write(pair[1]); show(pair[0], pair[1], false); }
+</script>

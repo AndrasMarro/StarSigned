@@ -1,0 +1,54 @@
+---
+import Base from '../../layouts/Base.astro';
+import Orrery from '../../components/Orrery.astro';
+import TopicNav from '../../components/TopicNav.astro';
+import { LANGS, SIGN_TEXT } from '../../lib/content.js';
+import { POINTS } from '../../lib/cosmos.js';
+import { EXPLORE } from '../../lib/ui.js';
+import { PLANET_INFO, RETRO } from '../../lib/atlas.js';
+import { SIGNS, glyph } from '../../lib/zodiac.js';
+
+export const getStaticPaths = () => LANGS.map((lang) => ({ params: { lang } }));
+const { lang } = Astro.params;
+const t = EXPLORE[lang];
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const G = { sun: '☉', moon: '☽', mercury: '☿', venus: '♀', mars: '♂', jupiter: '♃', saturn: '♄', uranus: '♅', neptune: '♆', pluto: '♇' };
+---
+<Base lang={lang} path="planets/" crumb={t.cards.planets[0]} title={`${t.planetsTitle} · StarSigned`} description={t.cards.planets[1]}>
+  <main class="page">
+    <header class="page-head"><h1>{t.planetsTitle}</h1><p class="page-sub">{t.planetsSub}</p></header>
+    <Orrery lang={lang} links={false} />
+    <section class="block entries">
+      {Object.entries(PLANET_INFO[lang]).map(([id, p]) => (
+        <details id={id} name="planet" class="entry">
+          <summary><span class="glyph" aria-hidden="true">{G[id]}&#xFE0E;</span><h2>{POINTS[lang][id][0]}</h2><span class="muted">{p.keywords.join(', ')}</span></summary>
+          <div class="entry-body">
+            <p class="lead">{p.meaning}</p>
+            <dl class="facts-list">
+              <div><dt>{t.rules}</dt><dd>{SIGNS.filter((s) => s.planet === id).map((s, i) => <>{i > 0 && ', '}<a href={`${base}${lang}/${s.id}/`}>{glyph(s)} {SIGN_TEXT[lang][s.id].name}</a></>)}</dd></div>
+              <div><dt>{t.period}</dt><dd>{p.cycle}</dd></div>
+              <div><dt>{t.retro}</dt><dd>{p.retro} {RETRO[lang][id]}</dd></div>
+              <div><dt>{t.myth}</dt><dd>{p.myth}</dd></div>
+              <div><dt>{t.fact}</dt><dd>{p.fact}</dd></div>
+            </dl>
+          </div>
+        </details>
+      ))}
+    </section>
+    <section class="block narrow"><h2>{t.retroTitle}</h2><p class="lead">{t.retroText}</p></section>
+    <TopicNav lang={lang} topic="planets" />
+  </main>
+</Base>
+<script>
+  // Model and list point at each other; #venus in the address opens that entry.
+  const openEntry = (id, scroll) => {
+    const el = document.getElementById(id);
+    if (!el?.matches('details')) return;
+    el.open = true;
+    if (scroll) el.scrollIntoView({ block: 'start' });
+  };
+  document.addEventListener('planet', (e) => openEntry(e.detail, false));
+  const hash = () => openEntry(location.hash.slice(1), true);
+  addEventListener('hashchange', hash);
+  hash();
+</script>

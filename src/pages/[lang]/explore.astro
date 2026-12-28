@@ -1,0 +1,37 @@
+---
+import Base from '../../layouts/Base.astro';
+import { LANGS, SIGN_TEXT } from '../../lib/content.js';
+import { EXPLORE } from '../../lib/ui.js';
+import { SIGNS, glyph } from '../../lib/zodiac.js';
+
+export const getStaticPaths = () => LANGS.map((lang) => ({ params: { lang } }));
+const { lang } = Astro.params;
+const t = EXPLORE[lang];
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const ART = {
+  wheel: '<circle cx="60" cy="60" r="44"/><circle cx="60" cy="60" r="28"/>' + Array.from({ length: 12 }, (_, i) => { const a = (i * Math.PI) / 6; return `<path d="M${60 + 28 * Math.cos(a)} ${60 + 28 * Math.sin(a)}L${60 + 44 * Math.cos(a)} ${60 + 44 * Math.sin(a)}"/>`; }).join(''),
+  planets: '<ellipse cx="60" cy="60" rx="50" ry="18"/><ellipse cx="60" cy="60" rx="32" ry="11"/><circle class="f" cx="60" cy="60" r="9"/><circle class="f" cx="28" cy="60" r="4"/><circle class="f" cx="97" cy="72" r="6"/>',
+  houses: '<circle cx="60" cy="60" r="44"/><path d="M16 60h88M60 16v88M29 29l62 62M91 29 29 91"/><path class="g" d="M60 24 91 78 29 78z"/>',
+  galaxy: '<path d="M60 60c8-14 30-10 30 6s-24 26-42 18-22-36-2-50 52-8 60 14"/><path d="M60 60c-8 14-30 10-30-6s24-26 42-18 22 36 2 50-52 8-60-14"/><circle class="f" cx="60" cy="60" r="6"/>',
+  numbers: '<text x="26" y="58">3</text><text x="58" y="86">7</text><text x="78" y="50">9</text>',
+  traditions: '<path d="M72 22a40 40 0 1 0 0 76 32 32 0 1 1 0-76z"/><circle class="f" cx="86" cy="60" r="3"/><circle class="f" cx="100" cy="44" r="2"/><circle class="f" cx="98" cy="76" r="2"/>',
+  learn: '<path d="M60 34c-12-8-26-9-40-6v58c14-3 28-2 40 6 12-8 26-9 40-6V28c-14-3-28-2-40 6zM60 34v58"/>',
+};
+---
+<Base lang={lang} path="explore/" title={`${t.title} · StarSigned`} description={t.sub}>
+  <main class="page">
+    <header class="page-head"><h1>{t.title}</h1><p class="page-sub">{t.sub}</p></header>
+    <section class="topics stagger" data-reveal>
+      {Object.entries(t.cards).map(([id, [title, text]]) => (
+        <a class={`topic topic-${id}`} href={`${base}${lang}/${id}/`}>
+          <svg viewBox="0 0 120 120" aria-hidden="true" set:html={ART[id]} />
+          <span><strong>{title}</strong><span class="muted">{text}</span></span>
+        </a>
+      ))}
+    </section>
+    <section class="block">
+      <h2>{t.signs}</h2>
+      <ul class="sign-chips">{SIGNS.map((s) => <li><a class={s.element} href={`${base}${lang}/${s.id}/`}><span class="glyph" aria-hidden="true">{glyph(s)}</span>{SIGN_TEXT[lang][s.id].name}</a></li>)}</ul>
+    </section>
+  </main>
+</Base>

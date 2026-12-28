@@ -1,0 +1,52 @@
+---
+import Base from '../../layouts/Base.astro';
+import TopicNav from '../../components/TopicNav.astro';
+import { LANGS, UI } from '../../lib/content.js';
+import { ASPECT } from '../../lib/cosmos.js';
+import { EXPLORE } from '../../lib/ui.js';
+import { ASPECT_INFO, HOUSE_INFO } from '../../lib/atlas.js';
+
+export const getStaticPaths = () => LANGS.map((lang) => ({ params: { lang } }));
+const { lang } = Astro.params;
+const t = EXPLORE[lang], H = HOUSE_INFO[lang];
+const pt = (r, deg) => [r * Math.cos((deg * Math.PI) / 180), -r * Math.sin((deg * Math.PI) / 180)].map((v) => v.toFixed(1));
+const seg = (i) => { const a = 180 + i * 30, b = a + 30; return `M${pt(190, a)}A190,190 0 0 0 ${pt(190, b)}L${pt(84, b)}A84,84 0 0 1 ${pt(84, a)}Z`; };
+---
+<Base lang={lang} path="houses/" crumb={t.cards.houses[0]} title={`${t.housesTitle} · StarSigned`} description={t.cards.houses[1]}>
+  <main class="page">
+    <header class="page-head"><h1>{t.housesTitle}</h1><p class="page-sub">{t.housesSub}</p></header>
+    <section class="block house-view" data-houses>
+      <svg viewBox="-200 -200 400 400" role="group" aria-label={t.houseIntro}>
+        {H.map((h, i) => { const [x, y] = pt(140, 195 + i * 30); return <g class="house-seg" role="button" tabindex="0" data-house={i} aria-pressed={String(!i)} aria-label={`${i + 1}: ${h.name}`}><path d={seg(i)} /><text x={x} y={y}>{i + 1}</text></g>; })}
+      </svg>
+      <div aria-live="polite">
+        {H.map((h, i) => <article data-house-text={i} hidden={i > 0}><p class="muted">{UI[lang].houseN(i + 1)}</p><h2>{h.name}</h2><p class="lead">{h.text}</p><p class="question">{h.question}</p></article>)}
+      </div>
+    </section>
+    <p class="muted measure">{t.houseNote}</p>
+    <section class="block">
+      <h2>{t.aspectIntro}</h2><p class="muted">{t.aspectNote}</p>
+      <div class="aspects">
+        {Object.entries(ASPECT_INFO[lang]).map(([id, a]) => { const [x, y] = pt(40, a.angle); return (
+          <article>
+            <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="40" /><path d={`M40 0L0 0L${x} ${y}`} /><circle class="f" cx="40" cy="0" r="5" /><circle class="f" cx={x} cy={y} r="5" /></svg>
+            <h3>{ASPECT[lang][id][0]}</h3><p class="muted small">{a.angle} {t.degrees}</p><p>{a.text}</p>
+          </article>
+        ); })}
+      </div>
+    </section>
+    <TopicNav lang={lang} topic="houses" />
+  </main>
+</Base>
+<script>
+  const root = document.querySelector('[data-houses]');
+  const segs = [...root.querySelectorAll('[data-house]')];
+  const show = (i) => {
+    segs.forEach((s) => s.setAttribute('aria-pressed', String(s.dataset.house === i)));
+    root.querySelectorAll('[data-house-text]').forEach((a) => (a.hidden = a.dataset.houseText !== i));
+  };
+  segs.forEach((s) => {
+    s.addEventListener('click', () => show(s.dataset.house));
+    s.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') e.preventDefault(), show(s.dataset.house); });
+  });
+</script>

@@ -1,0 +1,41 @@
+---
+// The 3D tour. Nothing but the poster loads until someone presses play.
+import { HOME } from '../lib/ui.js';
+import { VIDEO } from '../lib/video.js';
+const { lang } = Astro.props;
+const t = HOME[lang];
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+---
+<div class="tour" data-tour>
+  <div class="tour-stage">
+    <video controls playsinline preload="none" poster={`${base}video/poster-${lang}.jpg`} width="1280" height="720" aria-describedby="tour-note">
+      <source src={`${base}video/tutorial-${lang}.mp4`} type="video/mp4" />
+    </video>
+    <button type="button" class="tour-play" aria-label={t.play}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg></button>
+  </div>
+  <div class="tour-side">
+    <h3>{t.chapters}</h3>
+    <ol>
+      {VIDEO[lang].map(([sec, title, text]) => <li><button type="button" data-t={sec}><span class="muted">{clock(sec)}</span><span><strong>{title}</strong><span class="muted small">{text}</span></span></button></li>)}
+    </ol>
+    <p id="tour-note" class="muted small">{t.videoNote}</p>
+  </div>
+</div>
+<script>
+  const root = document.querySelector('[data-tour]');
+  const video = root.querySelector('video'), play = root.querySelector('.tour-play');
+  const items = [...root.querySelectorAll('[data-t]')];
+  video.controls = false; // one clear button first; the native controls come with playback
+  play.addEventListener('click', () => { video.play(); video.focus(); });
+  video.addEventListener('play', () => { play.hidden = true; video.controls = true; });
+  items.forEach((b) => b.addEventListener('click', () => {
+    video.currentTime = +b.dataset.t;
+    video.play();
+    root.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }));
+  video.addEventListener('timeupdate', () => {
+    const now = items.filter((b) => +b.dataset.t <= video.currentTime + 0.05).at(-1);
+    items.forEach((b) => (b === now ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+  });
+</script>

@@ -2,7 +2,7 @@
 // Places: GeoNames (CC BY 4.0) via all-the-cities. Time zones are looked up at build time.
 import cities from 'all-the-cities';
 import tzlookup from 'tz-lookup';
-import { fold } from '../../lib/fold.js';
+import { fold, placeKey } from '../../lib/fold.js';
 
 // Names people type that differ from the ones GeoNames uses.
 const ALIAS = {
@@ -21,8 +21,8 @@ const ALIAS = {
 
 const shards = {};
 const add = (name, c) => {
-  const key = /^[a-z]{2}/.exec(fold(name))?.[0] ?? '_';
-  (shards[key] ??= []).push([name, c]);
+  const keys = [fold(name), fold(name, true), placeKey(name)].map((k) => /^[a-z]{2}/.exec(k)?.[0] ?? '_');
+  for (const key of new Set(keys)) (shards[key] ??= []).push([name, c]);
 };
 for (const c of cities) {
   add(c.name, c);

@@ -82,7 +82,7 @@ export const SIGN_LORE = {
     cancer: {
       myth: 'Hera schickte einen riesigen Krebs, um Herakles im Kampf gegen die vielköpfige Hydra abzulenken. Er zertrat ihn, und Hera setzte ihn zum Dank für seine Treue an den Himmel.',
       sky: 'Das lichtschwächste Sternbild des Tierkreises. In seiner Mitte liegt der Krippe-Sternhaufen (M44), in dunklen Nächten mit bloßem Auge sichtbar.',
-      fact: 'Der nördliche Wendekreis heißt auf Englisch „Tropic of Cancer“, weil die Sonne zur Junisonnenwende vor rund 2000 Jahren im Krebs stand.',
+      fact: 'Der nördliche Wendekreis heißt Wendekreis des Krebses, weil die Sonne zur Junisonnenwende vor rund 2000 Jahren im Krebs stand.',
     },
     leo: {
       myth: 'Der Nemeische Löwe, dessen goldenes Fell keine Waffe durchdringen konnte. Ihn zu besiegen war die erste der zwölf Aufgaben des Herakles, der sein Fell danach als Rüstung trug.',
@@ -112,7 +112,7 @@ export const SIGN_LORE = {
     capricorn: {
       myth: 'Die Meerziege: halb Ziege, halb Fisch. In der griechischen Sage sprang Pan auf der Flucht vor dem Ungeheuer Typhon in einen Fluss und verwandelte sich nur zur Hälfte. Die Figur ist viel älter und stammt aus Babylon.',
       sky: 'Eines der lichtschwächsten Sternbilder des Tierkreises, geformt wie ein breites Lächeln. Sein hellster Stern ist Deneb Algedi, „Schwanz der Ziege“.',
-      fact: 'Der südliche Wendekreis heißt auf Englisch „Tropic of Capricorn“, weil die Sonne zur Dezembersonnenwende in der Antike im Steinbock stand.',
+      fact: 'Der südliche Wendekreis heißt Wendekreis des Steinbocks, weil die Sonne zur Dezembersonnenwende in der Antike im Steinbock stand.',
     },
     aquarius: {
       myth: 'Ganymed, ein schöner trojanischer Jüngling, den Zeus in Gestalt eines Adlers in den Olymp trug, wo er den Göttern als Mundschenk diente.',
@@ -167,6 +167,10 @@ export const LEARN = {
       ['Birth chart', 'Positions of Sun, Moon and planets from the Astronomy Engine library, accurate to about one arcminute. Houses are whole sign houses: the rising sign is the first house.'],
       ['Birth time', 'Converted to universal time with the historical time zone of your birthplace, including summer time.'],
       ['Life path', 'All digits of your birth date added up and reduced to one digit, keeping the master numbers 11, 22 and 33.'],
+      ['Sky calendar', 'New and full moons, eclipses, sign changes and the turning points of the planets are searched for in the same planetary positions. Meteor showers use the usual peak dates, which can shift by a day.'],
+      ['World map', 'For each planet we find every place where it was rising, setting, highest or lowest at the minute of your birth.'],
+      ['Match', 'Angles between the personal planets of both charts, weighted by how exact they are, plus the elements of both Sun signs. The scoring is our own.'],
+      ['World traditions', 'Chinese year from the browser’s Chinese calendar. Lunar mansion and Moon type from the Moon’s real position at birth.'],
       ['Data', 'Places: GeoNames (CC BY 4.0). Stars and distances: HYG database (CC BY-SA 4.0). Constellation lines: d3-celestial by Olaf Frohn (BSD).'],
       ['Daily readings', 'Picked from a pool of sentences with a random generator seeded by the date and sign. Same day, same reading for everyone. For fun, not prediction.'],
     ],
@@ -222,6 +226,10 @@ export const LEARN = {
       ['Geburtshoroskop', 'Positionen von Sonne, Mond und Planeten aus der Bibliothek Astronomy Engine, genau auf etwa eine Bogenminute. Die Häuser sind Ganzzeichenhäuser: Das Zeichen des Aszendenten ist das erste Haus.'],
       ['Geburtszeit', 'Umgerechnet in Weltzeit mit der historischen Zeitzone deines Geburtsorts, einschließlich Sommerzeit.'],
       ['Lebenszahl', 'Alle Ziffern deines Geburtsdatums addiert und auf eine Ziffer reduziert, die Meisterzahlen 11, 22 und 33 bleiben erhalten.'],
+      ['Himmelskalender', 'Neu- und Vollmonde, Finsternisse, Zeichenwechsel und die Wendepunkte der Planeten werden aus denselben Planetenpositionen gesucht. Für Sternschnuppen gelten die üblichen Höhepunkte, sie können sich um einen Tag verschieben.'],
+      ['Weltkarte', 'Für jeden Planeten suchen wir alle Orte, an denen er in der Minute deiner Geburt aufging, unterging, am höchsten oder am tiefsten stand.'],
+      ['Partnervergleich', 'Winkel zwischen den persönlichen Planeten beider Horoskope, gewichtet nach Genauigkeit, dazu die Elemente beider Sonnenzeichen. Die Punkteregel stammt von uns.'],
+      ['Traditionen der Welt', 'Chinesisches Jahr aus dem chinesischen Kalender des Browsers. Mondhaus und Mondtyp aus der echten Mondposition bei der Geburt.'],
       ['Daten', 'Orte: GeoNames (CC BY 4.0). Sterne und Entfernungen: HYG-Datenbank (CC BY-SA 4.0). Sternbildlinien: d3-celestial von Olaf Frohn (BSD).'],
       ['Tageshoroskope', 'Aus einem Satz-Pool ausgewählt, mit einem Zufallsgenerator, der vom Datum und Zeichen abhängt. Gleicher Tag, gleicher Text für alle. Zum Spaß, nicht als Vorhersage.'],
     ],

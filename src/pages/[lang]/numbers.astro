@@ -1,0 +1,50 @@
+---
+import Base from '../../layouts/Base.astro';
+import TopicNav from '../../components/TopicNav.astro';
+import { LANGS } from '../../lib/content.js';
+import { NUMBERS } from '../../lib/cosmos.js';
+import { EXPLORE } from '../../lib/ui.js';
+
+export const getStaticPaths = () => LANGS.map((lang) => ({ params: { lang } }));
+const { lang } = Astro.params;
+const t = EXPLORE[lang];
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<Base lang={lang} path="numbers/" crumb={t.cards.numbers[0]} title={`${t.numbersTitle} · StarSigned`} description={t.cards.numbers[1]}>
+  <main class="page">
+    <header class="page-head"><h1>{t.numbersTitle}</h1><p class="page-sub">{t.numbersSub}</p></header>
+    <section class="block try" data-try data-lang={lang}>
+      <div class="field"><label for="try-name">{t.tryIt}</label><input id="try-name" type="text" maxlength="60" autocomplete="off" value="Stella" /></div>
+      <div class="letters" data-letters aria-hidden="true"></div>
+      <p class="try-result" aria-live="polite"><span class="num" data-num></span><span><strong>{t.result}</strong><span data-text></span></span></p>
+    </section>
+    <section class="block"><h2>{t.howNum}</h2><p class="lead measure">{t.letters}</p><p class="muted measure">{t.numOrigin}</p></section>
+    <section class="block">
+      <h2>{t.meaning}</h2>
+      <ul class="number-list">{Object.entries(NUMBERS[lang]).map(([n, text]) => <li><b>{n}</b><span>{text}</span></li>)}</ul>
+      <p><a class="cta" href={`${base}${lang}/chart/#numbers`}>{t.yourOwn}</a></p>
+    </section>
+    <TopicNav lang={lang} topic="numbers" />
+  </main>
+</Base>
+<script>
+  import { NUMBERS } from '../../lib/cosmos.js';
+  import { fold } from '../../lib/fold.js';
+  import { numerology } from '../../lib/numerology.js';
+  const root = document.querySelector('[data-try]');
+  const input = root.querySelector('input');
+  const run = () => {
+    const letters = fold(input.value, true).replace(/[^a-z]/g, '');
+    root.querySelector('[data-letters]').replaceChildren(...[...letters].slice(0, 40).map((c) => {
+      const el = document.createElement('span'), n = document.createElement('b');
+      n.textContent = ((c.charCodeAt(0) - 97) % 9) + 1;
+      el.append(c.toUpperCase(), n);
+      return el;
+    }));
+    const n = numerology('2000-01-01', input.value).expression;
+    root.querySelector('[data-num]').textContent = n ?? '–';
+    root.querySelector('[data-text]').textContent = n ? NUMBERS[root.dataset.lang][n] : '';
+  };
+  input.addEventListener('input', run);
+  run();
+</script>

@@ -1,21 +1,34 @@
 ---
-import { CHART } from '../lib/cosmos.js';
-const { lang } = Astro.props;
-const t = CHART[lang];
+// The solar system today, with a time slider and a short card for the planet you pick.
+import { CHART, POINTS } from '../lib/cosmos.js';
+import { EXPLORE } from '../lib/ui.js';
+import { PLANET_INFO } from '../lib/atlas.js';
+const { lang, links = true } = Astro.props;
+const t = CHART[lang], e = EXPLORE[lang];
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const ids = ['sun', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
 ---
-<figure class="scene wide" data-orrery-now data-lang={lang}>
+<figure class="scene wide orrery" data-orrery-now data-lang={lang}>
   <canvas tabindex="0" role="img" aria-label={t.orbitAlt}></canvas>
+  <div class="planet-picks" role="group" aria-label={e.pickPlanet}>
+    {ids.map((id) => <button type="button" data-pick={id} aria-pressed="false">{POINTS[lang][id][0]}</button>)}
+  </div>
+  <div class="planet-cards" aria-live="polite">
+    <p data-card="" class="muted">{e.pickPlanet}</p>
+    {ids.map((id) => <div data-card={id} hidden><strong>{POINTS[lang][id][0]}</strong> <span>{PLANET_INFO[lang][id].meaning}</span>{links && <a href={`${base}${lang}/planets/#${id}`}>{e.open}</a>}</div>)}
+    <div data-card="earth" hidden><strong>{lang === 'de' ? 'Erde' : 'Earth'}</strong> <span>{lang === 'de' ? 'Hier stehst du. Ein Horoskop zeigt alle anderen von hier aus gesehen.' : 'You are here. A chart shows all the others as seen from this spot.'}</span></div>
+  </div>
   <figcaption>
-    <span class="muted small">{t.orbit}</span>
     <label class="travel"><span>{t.travel}: <output></output></span><input type="range" min="-3650" max="3650" value="0" step="1" /></label>
     <button type="button" class="ghost" disabled>{t.now}</button>
   </figcaption>
 </figure>
 <script>
   import { UI } from '../lib/content.js';
+  import { lazyScene } from '../lib/scene.js';
   const fig = document.querySelector('[data-orrery-now]');
   const { lang } = fig.dataset;
-  const range = fig.querySelector('input'), out = fig.querySelector('output'), now = fig.querySelector('button');
+  const range = fig.querySelector('input'), out = fig.querySelector('output'), now = fig.querySelector('.ghost');
   let scene;
   const update = () => {
     const d = new Date(Date.now() + range.value * 86400000);
@@ -26,11 +39,15 @@ const t = CHART[lang];
   range.addEventListener('input', update);
   now.addEventListener('click', () => { range.value = 0; update(); });
   update();
+  const pick = (id) => {
+    fig.querySelectorAll('[data-pick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pick === id)));
+    fig.querySelectorAll('[data-card]').forEach((c) => (c.hidden = c.dataset.card !== id));
+    document.dispatchEvent(new CustomEvent('planet', { detail: id }));
+  };
+  fig.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => (scene ? scene.select(b.dataset.pick) : pick(b.dataset.pick))));
   // The ephemeris and 3D code load only when the section comes close.
-  new IntersectionObserver(async ([e], io) => {
-    if (!e.isIntersecting) return;
-    io.disconnect();
-    scene = (await import('../lib/orrery.js')).orrery(fig.querySelector('canvas'), lang);
+  lazyScene(fig, async (canvas) => {
+    scene = (await import('../lib/orrery.js')).orrery(canvas, lang, new Date(), pick);
     update();
-  }, { rootMargin: '400px' }).observe(fig);
+  });
 </script>

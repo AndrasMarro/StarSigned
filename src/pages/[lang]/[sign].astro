@@ -47,11 +47,11 @@ const facts = [
   [t.numbers, s.numbers.join(', ')],
 ];
 ---
-<Base lang={lang} path={`${id}/`} title={`${x.name} · ${fmt(s.start)} – ${fmt(s.end)} · StarSigned`} description={x.about}>
+<Base lang={lang} path={`${id}/`} crumb={x.name} title={`${x.name} · ${fmt(s.start)} – ${fmt(s.end)} · StarSigned`} description={x.about}>
   <main class={`sign-page ${s.element}`}>
     <section class="sign-hero">
       <span class="sign-glyph reveal" style={`--i:0;view-transition-name:g-${id}`} aria-hidden="true">{glyph(s)}</span>
-      <p class="eyebrow reveal" style="--i:1">{x.animal} · {fmt(s.start)} – {fmt(s.end)}</p>
+      <p class="muted reveal" style="--i:1">{x.animal}, {fmt(s.start)} – {fmt(s.end)}</p>
       <h1 class="hero-heading hero-heading--short reveal" style="--i:2">{x.name}</h1>
       <p class="keywords reveal" style="--i:3">{x.keywords.map((k) => <span>{k}</span>)}</p>
     </section>
@@ -116,7 +116,7 @@ const facts = [
     </section>
 
     <section class="section two-col figure-section">
-      <figure class="scene"><canvas data-figure={id} data-lang={lang} tabindex="0" role="img" aria-label={c.figureAlt(x.name)}></canvas><figcaption class="muted small">{c.orbit}. {c.depth}</figcaption></figure>
+      <figure class="scene"><canvas data-figure={id} data-lang={lang} tabindex="0" role="img" aria-label={c.figureAlt(x.name)}></canvas><figcaption class="muted small">{c.depth}</figcaption></figure>
       <div data-reveal>
         <h2>{c.figureTitle(x.name)}</h2>
         <p class="lead learn-lead">{c.figureSub}</p>
@@ -129,7 +129,7 @@ const facts = [
 
     <nav class="pager section" data-reveal aria-label={t.all}>
       <a href={link(prev)}>← {glyph(prev)} {SIGN_TEXT[lang][prev.id].name}</a>
-      <a href={`${base}${lang}/`}>{t.all}</a>
+      <a href={`${base}${lang}/wheel/`}>{t.all}</a>
       <a href={link(next)}>{SIGN_TEXT[lang][next.id].name} {glyph(next)} →</a>
     </nav>
   </main>
@@ -137,6 +137,7 @@ const facts = [
 
 <script>
   import { today } from '../../lib/zodiac.js';
+  import { lazyScene } from '../../lib/scene.js';
   import { readingHTML, birthHTML } from '../../lib/render.js';
 
   const reading = document.querySelector('[data-reading]');
@@ -147,10 +148,5 @@ const facts = [
   const html = birthHTML(lang, new URLSearchParams(location.search).get('d'));
   if (html) personal.innerHTML = html, (personal.hidden = false);
 
-  const canvas = document.querySelector('[data-figure]');
-  new IntersectionObserver(async ([e], io) => {
-    if (!e.isIntersecting) return;
-    io.disconnect();
-    (await import('../../lib/figure3d.js')).figure(canvas, canvas.dataset.figure, lang);
-  }, { rootMargin: '300px' }).observe(canvas);
+  lazyScene(document.querySelector('.figure-section figure'), async (canvas) => (await import('../../lib/figure3d.js')).figure(canvas, canvas.dataset.figure, lang));
 </script>

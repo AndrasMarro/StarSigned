@@ -1,0 +1,13 @@
+---
+// Bottom of every Explore page: where to go next.
+import { EXPLORE } from '../lib/ui.js';
+const { lang, topic } = Astro.props;
+const t = EXPLORE[lang];
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const order = Object.keys(t.cards);
+const next = order[(order.indexOf(topic) + 1) % order.length];
+---
+<nav class="topic-nav section" aria-label={t.nextTopic}>
+  <a class="next-topic" href={`${base}${lang}/${next}/`}><span class="muted small">{t.nextTopic}</span><strong>{t.cards[next][0]}</strong><span>{t.cards[next][1]}</span></a>
+  <a class="ghost" href={`${base}${lang}/explore/`}>{t.back}</a>
+</nav>

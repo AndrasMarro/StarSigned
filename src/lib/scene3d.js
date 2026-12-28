@@ -9,21 +9,23 @@ export const GLYPHS = "'Segoe UI Symbol','Apple Symbols','Noto Sans Symbols',san
  * Mounts a draggable scene. draw(ctx, view) is called per frame; view.at([x,y,z]) projects a point
  * (world: x/y plane is the ground, z up) to {x, y, s, z} with s = pixels per unit, z = distance towards the viewer.
  */
-export function mount(canvas, { draw, yaw = 0, pitch = 1.1, spin = 0.05, sway = 0, size = 1, distance = 4 }) {
+export function mount(canvas, { draw, yaw = 0, pitch = 1.1, spin = 0.05, sway = 0, size = 1, distance = 4, minPitch = 0.15, maxPitch = 1.57, onTap }) {
   canvas._stop?.();
   const ctx = canvas.getContext('2d');
-  let w = 0, h = 0, visible = false, raf = 0, last = 0, clock = 0, velocity = 0, drag = null;
+  let w = 0, h = 0, visible = false, raf = 0, last = 0, clock = 0, velocity = 0, drag = null, zoom = 1, pinch = 0;
+  const fingers = new Map();
+  const full = () => !!canvas.closest('dialog');
   const base = yaw;
 
   const view = { at([x, y, z]) {
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
     const x1 = x * cy - y * sy, y1 = x * sy + y * cy;
     const up = y1 * cp + z * sp, depth = -y1 * sp + z * cp; // depth: towards the viewer
-    const s = ((Math.min(w, h) / 2) * size * distance) / Math.max(0.2, distance - depth);
+    const s = ((Math.min(w, h) / 2) * size * zoom * distance) / Math.max(0.2, distance - depth);
     return { x: w / 2 + x1 * s, y: h / 2 - up * s, s, z: depth };
   } };
 
-  const paint = () => { ctx.clearRect(0, 0, w, h); draw(ctx, view, { w, h }); };
+  const paint = () => { if (!w || !h) return; ctx.clearRect(0, 0, w, h); draw(ctx, view, { w, h }); };
   const frame = (now) => {
     raf = 0;
     const dt = Math.min(0.05, (now - last) / 1000 || 0);
@@ -49,42 +51,69 @@ export function mount(canvas, { draw, yaw = 0, pitch = 1.1, spin = 0.05, sway = 
   const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; run(); });
   io.observe(canvas);
 
-  // touch-action: pan-y in CSS keeps vertical page scrolling; horizontal drags turn the scene.
-  const down = (e) => { drag = { x: e.clientX, y: e.clientY, t: e.timeStamp }; velocity = 0; canvas.setPointerCapture(e.pointerId); run(); };
+  const setZoom = (z) => { zoom = Math.max(0.6, Math.min(5, z)); if (!raf) paint(); };
+  const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+
+  // On a page, touch never grabs the scene, so scrolling always works; a tap opens full screen (see scene.js).
+  // In full screen: one finger turns, two fingers zoom.
+  const down = (e) => {
+    if (e.pointerType !== 'mouse' && !full()) return;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    canvas.setPointerCapture(e.pointerId);
+    velocity = 0;
+    if (fingers.size === 2) { pinch = spread() / zoom; drag = null; return; }
+    drag = { x: e.clientX, y: e.clientY, t: e.timeStamp, moved: 0 };
+    run();
+  };
   const move = (e) => {
+    if (!fingers.has(e.pointerId)) return;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.size === 2) return setZoom(spread() / pinch);
     if (!drag) return;
-    const dx = (e.clientX - drag.x) * 0.006, dt = Math.max(1, e.timeStamp - drag.t) / 1000;
+    const px = e.clientX - drag.x, py = e.clientY - drag.y, dt = Math.max(1, e.timeStamp - drag.t) / 1000;
+    const dx = (px * 0.006) / Math.sqrt(zoom);
     yaw += dx;
     velocity = Math.max(-6, Math.min(6, dx / dt));
-    pitch = Math.max(0.15, Math.min(1.57, pitch + (e.clientY - drag.y) * 0.004));
-    drag = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+    pitch = Math.max(minPitch, Math.min(maxPitch, pitch - (py * 0.004) / Math.sqrt(zoom)));
+    drag = { x: e.clientX, y: e.clientY, t: e.timeStamp, moved: drag.moved + Math.abs(px) + Math.abs(py) };
   };
-  const up = () => { drag = null; run(); };
+  const up = (e) => {
+    fingers.delete(e.pointerId);
+    if (drag && e.type === 'pointerup' && drag.moved < 8 && onTap) { velocity = 0; const box = canvas.getBoundingClientRect(); onTap(e.clientX - box.left, e.clientY - box.top); }
+    drag = null; run();
+  };
+  const wheel = (e) => { if (!full()) return; e.preventDefault(); setZoom(zoom * Math.exp(-e.deltaY * 0.0015)); };
   const key = (e) => {
-    const d = { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.key];
+    if (e.key === '+' || e.key === '-') return setZoom(zoom * (e.key === '+' ? 1.2 : 1 / 1.2));
+    const d = { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[e.key];
     if (!d) return;
     e.preventDefault();
-    yaw += d[0]; pitch = Math.max(0.15, Math.min(1.57, pitch + d[1]));
+    yaw += d[0]; pitch = Math.max(minPitch, Math.min(maxPitch, pitch + d[1]));
     paint();
   };
-  const events = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up, keydown: key };
-  for (const [k, f] of Object.entries(events)) canvas.addEventListener(k, f);
+  const events = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up, wheel, keydown: key };
+  for (const [k, f] of Object.entries(events)) canvas.addEventListener(k, f, { passive: false });
+  canvas._zoom = (k) => setZoom(k ? zoom * k : 1);
   canvas._stop = () => { ro.disconnect(); io.disconnect(); cancelAnimationFrame(raf); visible = false; for (const [k, f] of Object.entries(events)) canvas.removeEventListener(k, f); };
-  return { repaint: () => w && paint() };
+  return { repaint: () => w && paint(), turn(to) { yaw = to.yaw; pitch = to.pitch; velocity = 0; if (w) paint(); } };
 }
 
 /** Draws labels in the order given and skips any that would overlap an earlier one. */
 export function labeler(ctx) {
-  const taken = [];
-  return (str, x, y, font, color, height = 13) => {
+  const taken = [], W = ctx.canvas.clientWidth;
+  const label = (str, x, y, font, color, height = 13) => {
     ctx.font = font;
     const w = ctx.measureText(str).width / 2 + 4;
+    if (x < 0 || x > W) return false;
+    x = Math.max(w, Math.min(W - w, x)); // never cut off at the edge
     if (taken.some((t) => Math.abs(t.x - x) < t.w + w && Math.abs(t.y - y) < (t.h + height) / 2)) return false;
     taken.push({ x, y, w, h: height });
     ctx.fillStyle = color;
     ctx.fillText(str, x, y);
     return true;
   };
+  label.block = (x, y, r) => taken.push({ x, y, w: r, h: 2 * r }); // keeps labels off things
+  return label;
 }
 
 /** A lit sphere: the bright side faces `light` (another projected point). */
