@@ -1,0 +1,11 @@
+---
+import Base from '../layouts/Base.astro';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<Base lang="en" title="Page not found · StarSigned" description="This page does not exist." noindex>
+  <main class="sign-hero">
+    <h1 class="hero-heading">Lost in space.</h1>
+    <p class="hero-sub">This page does not exist.<br /><span lang="de">Diese Seite gibt es nicht.</span></p>
+    <p class="keywords"><a class="cta" href={`${base}en/`}>Back to the stars</a> <a class="ghost" lang="de" href={`${base}de/`}>Zur Startseite</a></p>
+  </main>
+</Base>

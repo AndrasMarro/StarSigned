@@ -30,6 +30,16 @@ export function signFor(month, day) {
   return SIGNS.filter((s) => md(s.start) <= v).sort((a, b) => md(b.start) - md(a.start))[0] ?? byId('capricorn');
 }
 
+// Dates the Sun enters each IAU constellation (current epoch, can vary by a day). Includes Ophiuchus.
+const CONSTELLATIONS = [[120, 'capricorn'], [216, 'aquarius'], [311, 'pisces'], [418, 'aries'], [513, 'taurus'], [621, 'gemini'],
+  [720, 'cancer'], [810, 'leo'], [916, 'virgo'], [1030, 'libra'], [1123, 'scorpio'], [1129, 'ophiuchus'], [1217, 'sagittarius']];
+
+/** Constellation the Sun actually stands in on a month/day: a sign id or 'ophiuchus'. */
+export function constellationFor(month, day) {
+  const v = month * 100 + day;
+  return CONSTELLATIONS.filter(([start]) => start <= v).at(-1)?.[1] ?? 'sagittarius';
+}
+
 const DAY = 86400000;
 const utc = (y, m, d) => Date.UTC(y, m - 1, d);
 
@@ -55,7 +65,12 @@ export function birthInfo(iso) {
   // Cusp as [earlier sign, later sign] when born within a day of a boundary.
   const cusp = offset <= 1 ? [SIGNS[(idx(sign.id) + 11) % 12], sign] : toEnd <= 1 ? [sign, SIGNS[(idx(sign.id) + 1) % 12]] : null;
 
-  return { sign, decan, coRuler, cusp, lifePath: lifePath(iso), weekday: date.getUTCDay(), days: Math.floor((Date.now() - t) / DAY) };
+  // ponytail: fixed 24-day shift (Lahiri ayanamsa, ~24 deg in this era); exact needs the birth year's ayanamsa.
+  const sid = new Date(t - 24 * DAY);
+  const sidereal = signFor(sid.getUTCMonth() + 1, sid.getUTCDate());
+
+  return { sign, decan, coRuler, cusp, sidereal, constellation: constellationFor(mo, d),
+    lifePath: lifePath(iso), weekday: date.getUTCDay(), days: Math.floor((Date.now() - t) / DAY) };
 }
 
 /** Numerology life path number; master numbers 11, 22, 33 are kept. */
@@ -65,29 +80,43 @@ export function lifePath(iso) {
   return n;
 }
 
-const SYNODIC = 29.530588853;
-const NEW_MOON_REF = Date.UTC(2000, 0, 6, 18, 14); // known new moon
 const rad = Math.PI / 180;
+const norm = (x) => ((x % 360) + 360) % 360;
+const sin = (deg) => Math.sin(deg * rad);
 
-/** Moon phase (0..1, 0 = new), illumination, approximate tropical moon sign, next new/full moon. */
+/** Tropical longitudes of Sun and Moon from the main periodic terms (Sun ~0.02 deg, Moon ~0.4 deg). */
+function sunMoon(t) {
+  const d = (t - Date.UTC(2000, 0, 1, 12)) / DAY; // days since J2000
+  const g = 357.529 + 0.98560028 * d;
+  const sun = 280.459 + 0.98564736 * d + 1.915 * sin(g) + 0.02 * sin(2 * g);
+  const M = 134.963 + 13.064993 * d;
+  const D = 297.85 + 12.190749 * d;
+  const F = 93.272 + 13.22935 * d;
+  const moon = 218.316 + 13.176396 * d + 6.289 * sin(M) + 1.274 * sin(2 * D - M) + 0.658 * sin(2 * D) + 0.214 * sin(2 * M) - 0.186 * sin(g) - 0.114 * sin(2 * F);
+  return { sun: norm(sun), moon: norm(moon) };
+}
+
+/** Next time the Moon is `target` degrees ahead of the Sun (0 new, 180 full). */
+function nextPhase(t, target) {
+  const gap = (x) => { const p = sunMoon(x); return norm(target - (p.moon - p.sun)); };
+  let x = t + (gap(t) / 12.190749) * DAY;
+  for (let i = 0; i < 4; i++) x += ((norm(gap(x) + 180) - 180) / 12.190749) * DAY;
+  return new Date(x < t ? nextPhase(t + 3 * DAY, target) : x);
+}
+
+/** Moon phase (0..1, 0 = new), illumination, signs of Sun and Moon, next new/full moon. */
 export function sky(when = new Date()) {
   const t = when.getTime();
-  const age = ((((t - NEW_MOON_REF) / DAY) % SYNODIC) + SYNODIC) % SYNODIC;
-  const phase = age / SYNODIC;
-  const d = (t - Date.UTC(2000, 0, 1, 12)) / DAY; // days since J2000
-  // ponytail: low-precision lunar longitude (~1-2 deg); wrong sign only within hours of an ingress.
-  const L = 218.316 + 13.176396 * d;
-  const M = (134.963 + 13.064993 * d) * rad;
-  const lon = (((L + 6.289 * Math.sin(M)) % 360) + 360) % 360;
-  const moonSign = SIGNS[Math.floor(lon / 30)];
+  const { sun, moon } = sunMoon(t);
+  const phase = norm(moon - sun) / 360;
   return {
     phase,
     phaseIndex: Math.round(phase * 8) % 8, // 0 new, 2 first quarter, 4 full, 6 last quarter
     illumination: (1 - Math.cos(2 * Math.PI * phase)) / 2,
-    moonSign,
-    sunSign: signFor(when.getMonth() + 1, when.getDate()),
-    nextNew: new Date(t + (SYNODIC - age) * DAY),
-    nextFull: new Date(t + ((SYNODIC / 2 - age + SYNODIC) % SYNODIC) * DAY),
+    moonSign: SIGNS[Math.floor(moon / 30)],
+    sunSign: SIGNS[Math.floor(sun / 30)],
+    nextNew: nextPhase(t, 0),
+    nextFull: nextPhase(t, 180),
   };
 }
 

@@ -1,0 +1,99 @@
+---
+import Base from '../../layouts/Base.astro';
+import { LANGS, TERMS } from '../../lib/content.js';
+import { CHART, GALAXY, LINEAGE, ARCHETYPE, STAR_TEXT, MAYA } from '../../lib/cosmos.js';
+import STARS from '../../lib/stars.json';
+
+export const getStaticPaths = () => LANGS.map((lang) => ({ params: { lang } }));
+const { lang } = Astro.params;
+const g = GALAXY[lang], t = CHART[lang], T = TERMS[lang], L = LINEAGE[lang];
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const num = (n) => n.toLocaleString(lang, { maximumFractionDigits: n < 20 ? 1 : 0 });
+const stars = Object.entries(STAR_TEXT[lang]).filter(([k]) => STARS.named[k]).sort((a, b) => STARS.named[a[0]].mag - STARS.named[b[0]].mag);
+const center = STAR_TEXT[lang]['Galactic Center'];
+// Star colours by spectral class.
+const TINT = { O: '#9db4ff', B: '#aabfff', A: '#d5e0ff', F: '#f9f5ff', G: '#fff1d6', K: '#ffd2a1', M: '#ffb07a' };
+---
+<Base lang={lang} path="galaxy/" title={`${g.title} · StarSigned`} description={g.sub}>
+  <main>
+    <section class="sign-hero galaxy-hero">
+      <div class="milky" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+      <h1 class="hero-heading reveal" style="--i:0">{g.title}</h1>
+      <p class="hero-sub reveal" style="--i:1">{g.sub}</p>
+      <a class="cta reveal" style="--i:2" href={`${base}${lang}/chart/`}>{g.cta}</a>
+    </section>
+
+    <section class="section">
+      <header class="section-head" data-reveal><h2>{g.linesTitle}</h2><p class="muted measure">{g.linesSub}</p></header>
+      <div class="lines-view" data-lines data-lang={lang}>
+        <div class="line-tabs" role="group" aria-label={g.pick}>
+          {Object.keys(L).map((id, i) => <button type="button" data-id={id} aria-pressed={i ? 'false' : 'true'}>{L[id][0]}</button>)}
+        </div>
+        <figure class="scene"><canvas tabindex="0" role="img" aria-label={t.figureAlt(L.sirius[0])}></canvas><figcaption class="muted small">{t.orbit}. {t.depth}</figcaption></figure>
+        <div class="line-text">
+          {Object.entries(L).map(([id, [name, title, text, fact]], i) => (
+            <article data-line={id} class:list={[{ off: i }]}>
+              <h3 class="hero-line">{name}</h3>
+              <p class="lead">{title}</p>
+              <p>{text}</p>
+              <p class="muted">{fact}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <header class="section-head" data-reveal><h2>{g.archTitle}</h2><p class="muted">{g.archSub}</p></header>
+      <div class="arch-grid stagger" data-reveal>
+        {Object.entries(ARCHETYPE[lang]).map(([k, [name, gift, shadow, task]]) => {
+          const [el, mod] = k.split('.');
+          return <details class={`deep-card ${el}`}><summary><span class="eyebrow">{T[el]} · {T[mod]}</span><h3>{name}</h3><span class="muted">{gift}</span></summary><p><strong>{t.shadow}:</strong> {shadow}</p><p><strong>{t.task}:</strong> {task}</p></details>;
+        })}
+      </div>
+    </section>
+
+    <section class="section">
+      <header class="section-head" data-reveal><h2>{g.starsTitle}</h2><p class="muted">{g.starsSub}</p></header>
+      <article class="center-card" data-reveal><span class="hole" aria-hidden="true"></span><div><h3>{center[0]}</h3><p>{center[1]}</p></div></article>
+      <ul class="star-list stagger" data-reveal>
+        {stars.map(([k, [name, text]]) => (
+          <li style={`--tint:${TINT[STARS.named[k].spect[0]]};--size:${Math.max(6, 16 - STARS.named[k].mag * 4)}px`}>
+            <span class="star-dot" aria-hidden="true"></span>
+            <div><h3>{name}</h3><p>{text}</p></div>
+            <span class="muted small">{num(STARS.named[k].ly)} {t.ly}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="section">
+      <header class="section-head" data-reveal><h2>{g.mayaTitle}</h2><p class="muted measure">{g.mayaSub}</p></header>
+      <ol class="maya stagger" data-reveal>
+        {MAYA[lang].map(([name, word, key]) => <li><strong>{name}</strong><span>{word}</span><span class="muted small">{key}</span></li>)}
+      </ol>
+    </section>
+
+    <section class="section">
+      <header class="section-head" data-reveal><h2>{g.howTitle}</h2></header>
+      <dl class="facts-list stagger" data-reveal>{g.how.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      <p class="muted small note">{t.fun}</p>
+    </section>
+  </main>
+</Base>
+
+<script>
+  import { CHART, LINEAGE } from '../../lib/cosmos.js';
+  const root = document.querySelector('[data-lines]');
+  const { lang } = root.dataset;
+  const canvas = root.querySelector('canvas');
+  const buttons = [...root.querySelectorAll('button')];
+  const show = async (id) => {
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+    root.querySelectorAll('[data-line]').forEach((a) => a.classList.toggle('off', a.dataset.line !== id));
+    canvas.setAttribute('aria-label', CHART[lang].figureAlt(LINEAGE[lang][id][0]));
+    (await import('../../lib/figure3d.js')).figure(canvas, id, lang);
+  };
+  buttons.forEach((b) => b.addEventListener('click', () => show(b.dataset.id)));
+  show('sirius');
+</script>

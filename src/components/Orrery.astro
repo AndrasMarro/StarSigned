@@ -1,0 +1,36 @@
+---
+import { CHART } from '../lib/cosmos.js';
+const { lang } = Astro.props;
+const t = CHART[lang];
+---
+<figure class="scene wide" data-orrery-now data-lang={lang}>
+  <canvas tabindex="0" role="img" aria-label={t.orbitAlt}></canvas>
+  <figcaption>
+    <span class="muted small">{t.orbit}</span>
+    <label class="travel"><span>{t.travel}: <output></output></span><input type="range" min="-3650" max="3650" value="0" step="1" /></label>
+    <button type="button" class="ghost" disabled>{t.now}</button>
+  </figcaption>
+</figure>
+<script>
+  import { UI } from '../lib/content.js';
+  const fig = document.querySelector('[data-orrery-now]');
+  const { lang } = fig.dataset;
+  const range = fig.querySelector('input'), out = fig.querySelector('output'), now = fig.querySelector('button');
+  let scene;
+  const update = () => {
+    const d = new Date(Date.now() + range.value * 86400000);
+    out.textContent = d.toLocaleDateString(UI[lang].locale, { day: 'numeric', month: 'long', year: 'numeric' });
+    now.disabled = range.value === '0';
+    scene?.set(d);
+  };
+  range.addEventListener('input', update);
+  now.addEventListener('click', () => { range.value = 0; update(); });
+  update();
+  // The ephemeris and 3D code load only when the section comes close.
+  new IntersectionObserver(async ([e], io) => {
+    if (!e.isIntersecting) return;
+    io.disconnect();
+    scene = (await import('../lib/orrery.js')).orrery(fig.querySelector('canvas'), lang);
+    update();
+  }, { rootMargin: '400px' }).observe(fig);
+</script>
