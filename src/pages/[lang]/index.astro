@@ -3,11 +3,15 @@ import Base from '../../layouts/Base.astro';
 import { LANGS, UI, SIGN_TEXT, TERMS } from '../../lib/content.js';
 import { SIGNS, glyph, rng, today } from '../../lib/zodiac.js';
 import { skyHTML, dailyListHTML } from '../../lib/render.js';
+import { CHART } from '../../lib/cosmos.js';
+import BirthDate from '../../components/BirthDate.astro';
+import Orrery from '../../components/Orrery.astro';
 
 export const getStaticPaths = () => LANGS.map((lang) => ({ params: { lang } }));
 
 const { lang } = Astro.params;
 const t = UI[lang];
+const c = CHART[lang];
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const fmt = (s) => new Date(2001, s[0] - 1, s[1]).toLocaleDateString(t.locale, { day: 'numeric', month: 'short' });
 
@@ -21,6 +25,7 @@ const stars = Array.from({ length: 110 }, () => ({ x: r() * 100, y: r() * 100, s
       <svg class="starfield" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         {stars.map((p) => <circle cx={p.x} cy={p.y} r={p.s / 10} opacity={p.o} />)}
       </svg>
+      <div class="armillary" aria-hidden="true">
       <svg class="wheel" viewBox="-320 -320 640 640" aria-hidden="true">
         <circle r="310" /><circle r="240" /><circle r="160" class="faint" />
         {SIGNS.map((s, i) => {
@@ -34,18 +39,24 @@ const stars = Array.from({ length: 110 }, () => ({ x: r() * 100, y: r() * 100, s
           );
         })}
       </svg>
+      <i></i><i></i>
+      </div>
 
       <div class="hero-content">
         <p class="eyebrow reveal" style="--i:0">{t.eyebrow}</p>
         <h1 class="hero-heading reveal" style="--i:1">{t.heroA} <em>{t.heroB}</em></h1>
         <p class="hero-sub reveal" style="--i:2">{t.heroSub}</p>
-        <form class="finder reveal" style="--i:3" data-finder data-lang={lang} data-base={base}>
-          <label class="sr-only" for="birthday">{t.birthday}</label>
-          <input id="birthday" name="d" type="date" required min="1900-01-01" max={today()} aria-describedby="finder-error" />
+        <form class="finder reveal" style="--i:3" novalidate data-finder data-lang={lang} data-base={base}>
+          <BirthDate lang={lang} describedby="finder-error" />
           <button class="cta" type="submit">{t.reveal}</button>
-          <p id="finder-error" class="finder-error" role="alert" hidden>{t.invalid}</p>
+          <p id="finder-error" class="finder-error" role="alert" hidden></p>
         </form>
       </div>
+    </section>
+
+    <section class="section orrery-section">
+      <header class="section-head" data-reveal><h2>{c.orbitTitle}</h2><p class="muted measure">{c.orbitSub}</p></header>
+      <Orrery lang={lang} />
     </section>
 
     <section class="section" id="today">
@@ -54,6 +65,12 @@ const stars = Array.from({ length: 110 }, () => ({ x: r() * 100, y: r() * 100, s
         <p class="muted">{t.skySub}</p>
       </header>
       <div class="sky" data-reveal data-sky set:html={skyHTML(lang, new Date())} />
+    </section>
+
+    <section class="section promo" data-reveal>
+      <h2>{c.promoTitle}</h2>
+      <p class="lead">{c.promo}</p>
+      <a class="cta" href={`${base}${lang}/chart/`}>{c.promoCta}</a>
     </section>
 
     <section class="section">
@@ -81,16 +98,28 @@ const stars = Array.from({ length: 110 }, () => ({ x: r() * 100, y: r() * 100, s
 <script>
   import { birthInfo, today } from '../../lib/zodiac.js';
   import { skyHTML, dailyListHTML } from '../../lib/render.js';
+  import { CHART } from '../../lib/cosmos.js';
+  import { readDate, showError } from '../../lib/form.js';
 
   const form = document.querySelector('[data-finder]');
   const { lang, base } = form.dataset;
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const iso = form.elements.d.value;
-    const b = birthInfo(iso);
-    form.querySelector('.finder-error').hidden = !!b;
-    if (b) location.href = `${base}${lang}/${b.sign.id}/?d=${iso}`;
+    const iso = readDate(form);
+    const { day, month, year } = form.elements;
+    showError(form.querySelector('.finder-error'), iso ? null : CHART[lang].errDate, [day, month, year]);
+    if (iso) location.href = `${base}${lang}/${birthInfo(iso).sign.id}/?d=${iso}`;
+    else day.focus();
   });
+
+  // The armillary sphere leans towards the pointer.
+  const arm = document.querySelector('.armillary');
+  if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
+    arm.closest('.hero').addEventListener('pointermove', (e) => {
+      arm.style.setProperty('--tx', (e.clientY / innerHeight - 0.5).toFixed(3));
+      arm.style.setProperty('--ty', (e.clientX / innerWidth - 0.5).toFixed(3));
+    });
+  }
 
   // Refresh build-time content with the visitor's local date.
   document.querySelector('[data-sky]').innerHTML = skyHTML(lang, new Date());

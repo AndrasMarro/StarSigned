@@ -89,5 +89,6 @@ export function birthHTML(lang, iso) {
   <div><dt>${LEARN[lang].constellation}</dt><dd>${b.constellation === 'ophiuchus' ? '⛎\uFE0E ' + LEARN[lang].ophiuchus : glyph(byId(b.constellation)) + ' ' + name(byId(b.constellation))}</dd></div>
   ${b.days > 0 ? `<div><dt>&nbsp;</dt><dd>${t.daysOld(b.days)}</dd></div>` : ''}
 </dl>
-${b.cusp ? `<p class="cusp">${t.cusp(...b.cusp.map(name))}</p>` : ''}`;
+${b.cusp ? `<p class="cusp">${t.cusp(...b.cusp.map(name))}</p>` : ''}
+<p class="more"><a class="ghost" href="../chart/?d=${iso}">${t.fullChart}</a></p>`;
 }

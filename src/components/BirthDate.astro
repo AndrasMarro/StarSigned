@@ -1,0 +1,18 @@
+---
+// Three plain fields instead of <input type="date">: mobile pickers make you scroll through decades.
+import { UI } from '../lib/content.js';
+import { CHART } from '../lib/cosmos.js';
+const { lang, describedby } = Astro.props;
+const c = CHART[lang];
+const months = Array.from({ length: 12 }, (_, i) => new Date(2001, i, 1).toLocaleDateString(UI[lang].locale, { month: 'long' }));
+---
+<div class="bdate" role="group" aria-label={c.date} data-birthdate>
+  <label><span>{c.day}</span><input name="day" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="bday-day" placeholder="23" aria-describedby={describedby} /></label>
+  <label><span>{c.month}</span>
+    <select name="month" autocomplete="bday-month" aria-describedby={describedby}>
+      <option value="">–</option>
+      {months.map((m, i) => <option value={i + 1}>{m}</option>)}
+    </select>
+  </label>
+  <label><span>{c.year}</span><input name="year" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="bday-year" placeholder="1992" aria-describedby={describedby} /></label>
+</div>

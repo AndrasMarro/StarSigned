@@ -1,0 +1,164 @@
+---
+import Base from '../../layouts/Base.astro';
+import BirthDate from '../../components/BirthDate.astro';
+import { LANGS } from '../../lib/content.js';
+import { CHART } from '../../lib/cosmos.js';
+
+export const getStaticPaths = () => LANGS.map((lang) => ({ params: { lang } }));
+const { lang } = Astro.params;
+const t = CHART[lang];
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<Base lang={lang} path="chart/" title={`${t.title} · StarSigned`} description={t.sub}>
+  <main class="chart-page">
+    <section class="chart-intro">
+      <h1 class="hero-heading reveal" style="--i:0">{t.title}</h1>
+      <p class="hero-sub reveal" style="--i:1">{t.sub}</p>
+      <form class="chart-form reveal" style="--i:2" novalidate autocomplete="on" data-chart-form data-lang={lang} data-base={base}>
+        <div class="field">
+          <label for="name">{t.name} <span class="muted">({t.optional})</span></label>
+          <input id="name" name="name" type="text" maxlength="80" autocomplete="name" aria-describedby="name-hint" />
+          <p id="name-hint" class="muted small">{t.nameHint}</p>
+        </div>
+        <div class="field">
+          <BirthDate lang={lang} describedby="err-date" />
+          <p id="err-date" class="error" role="alert" hidden></p>
+        </div>
+        <div class="field">
+          <div class="bdate time" role="group" aria-label={t.time}>
+            <label><span>{t.hour}</span><input name="hour" type="text" inputmode="numeric" maxlength="2" placeholder="14" aria-describedby="time-hint err-time" /></label>
+            <label><span>{t.minute}</span><input name="minute" type="text" inputmode="numeric" maxlength="2" placeholder="30" aria-describedby="time-hint err-time" /></label>
+          </div>
+          <p id="time-hint" class="muted small">{t.time} ({t.optional}). {t.timeHint}</p>
+          <p id="err-time" class="error" role="alert" hidden></p>
+        </div>
+        <div class="field combo">
+          <label for="place">{t.place} <span class="muted">({t.optional})</span></label>
+          <input id="place" name="place" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="places" aria-autocomplete="list" aria-describedby="place-hint err-place" />
+          <ul id="places" role="listbox" aria-label={t.place} hidden></ul>
+          <p id="place-hint" class="muted small">{t.placeHint}</p>
+          <p id="err-place" class="error" role="alert" hidden></p>
+        </div>
+        <button class="cta" type="submit">{t.submit}</button>
+        <p class="muted small">{t.privacy}</p>
+      </form>
+    </section>
+    <div class="chart-result" data-result hidden></div>
+  </main>
+</Base>
+
+<script>
+  import { CHART } from '../../lib/cosmos.js';
+  import { fold } from '../../lib/fold.js';
+  import { readDate, writeDate, showError } from '../../lib/form.js';
+
+  const form = document.querySelector('[data-chart-form]');
+  const { lang, base } = form.dataset;
+  const t = CHART[lang];
+  const f = form.elements;
+  const err = (id) => document.getElementById('err-' + id);
+  const result = document.querySelector('[data-result]');
+
+  // Birthplace search: one small file per first two letters.
+  const list = document.getElementById('places');
+  const regions = new Intl.DisplayNames([lang], { type: 'region' });
+  const files = {};
+  let place = null, options = [], active = -1;
+  const load = (letter) => (files[letter] ??= fetch(`${base}cities/${letter}.json`).then((r) => { if (r.status === 404) return { tz: [], places: [] }; if (!r.ok) throw new Error(r.status); return r.json(); }).catch((e) => { delete files[letter]; throw e; }));
+  const label = ([name, cc]) => { const [c, area] = cc.split('-'); return `${name}, ${area ? area + ', ' : ''}${regions.of(c)}`; };
+  const close = () => { list.hidden = true; active = -1; f.place.setAttribute('aria-expanded', 'false'); f.place.removeAttribute('aria-activedescendant'); };
+  const choose = (i) => { const { city, ...rest } = options[i]; place = rest; f.place.value = place.name; showError(err('place'), null, [f.place]); close(); };
+  const mark = (i) => {
+    active = i;
+    [...list.children].forEach((li, k) => li.setAttribute('aria-selected', String(k === i)));
+    list.children[i]?.scrollIntoView({ block: 'nearest' });
+    f.place.setAttribute('aria-activedescendant', `opt-${i}`);
+  };
+
+  f.place.addEventListener('input', async () => {
+    place = null;
+    const raw = f.place.value.split(',')[0].trim(), q = fold(raw);
+    if (raw.length < 2) { showError(err('place'), null, [f.place]); return close(); }
+    let data;
+    try { data = await load(/^[a-z]{2}/.exec(q)?.[0] ?? '_'); } catch { return showError(err('place'), t.errLoad); }
+    if (raw !== f.place.value.split(',')[0].trim()) return; // a newer keystroke won
+    const hits = [];
+    for (const p of data.places) {
+      if (fold(p[0]).startsWith(q) || fold(p[0], true).startsWith(q)) hits.push(p);
+      if (hits.length === 8) break;
+    }
+    options = hits.map((p) => ({ city: p[0], name: label(p), lat: p[2], lon: p[3], tz: data.tz[p[4]] }));
+    list.replaceChildren(...options.map((o, i) => {
+      const li = document.createElement('li');
+      li.id = `opt-${i}`; li.role = 'option'; li.textContent = o.name;
+      const geo = document.createElement('span');
+      geo.textContent = `${Math.abs(o.lat).toFixed(1)}° ${o.lat < 0 ? 'S' : 'N'}, ${Math.abs(o.lon).toFixed(1)}° ${o.lon < 0 ? 'W' : lang === 'de' ? 'O' : 'E'}`;
+      li.append(geo);
+      li.addEventListener('pointerdown', (e) => e.preventDefault()); // keep focus in the field
+      li.addEventListener('click', () => choose(i));
+      return li;
+    }));
+    showError(err('place'), hits.length ? null : t.noPlaces);
+    active = -1;
+    list.hidden = !hits.length;
+    f.place.setAttribute('aria-expanded', String(!!hits.length));
+  });
+  f.place.addEventListener('keydown', (e) => {
+    if (list.hidden) return;
+    if (e.key === 'ArrowDown') e.preventDefault(), mark((active + 1) % options.length);
+    else if (e.key === 'ArrowUp') e.preventDefault(), mark((active - 1 + options.length) % options.length);
+    else if (e.key === 'Enter') e.preventDefault(), choose(Math.max(active, 0));
+    else if (e.key === 'Escape') close();
+  });
+  f.place.addEventListener('blur', () => {
+    // Typed the full name and moved on: take the largest place of that name. The field then shows region and country.
+    const typed = fold(f.place.value.trim());
+    if (!list.hidden && !place && [fold(options[0].city), fold(options[0].city, true)].includes(typed)) choose(0);
+    else close();
+  });
+
+  function readTime() {
+    const h = f.hour.value.trim(), m = f.minute.value.trim();
+    if (!h && !m) return null;
+    const ok = /^\d{1,2}$/.test(h) && /^\d{0,2}$/.test(m) && +h < 24 && +m < 60;
+    return ok ? { hour: +h, minute: +m } : false;
+  }
+
+  async function calculate(focus) {
+    const iso = readDate(form), time = readTime(), badPlace = f.place.value.trim() && !place;
+    showError(err('date'), iso ? null : t.errDate, [f.day, f.month, f.year]);
+    showError(err('time'), time === false ? t.errTime : null, [f.hour, f.minute]);
+    showError(err('place'), badPlace ? t.errPlace : null, [f.place]);
+    const bad = !iso ? f.day : time === false ? f.hour : badPlace ? f.place : null;
+    if (bad) return bad.focus();
+
+    const input = { name: f.name.value.trim(), iso, time, place };
+    // Kept for this tab only, so switching language does not mean typing it all again.
+    try { sessionStorage.setItem('chart', JSON.stringify(input)); } catch {}
+    const [{ chartHTML }, { figure }, { orrery }] = await Promise.all([import('../../lib/chart-view.js'), import('../../lib/figure3d.js'), import('../../lib/orrery.js')]);
+    result.querySelectorAll('canvas').forEach((c) => c._stop?.());
+    result.innerHTML = chartHTML(lang, base, input);
+    result.hidden = false;
+    const fig = result.querySelector('[data-figure]'), sol = result.querySelector('[data-orrery]');
+    figure(fig, fig.dataset.figure, lang);
+    orrery(sol, lang, new Date(+sol.dataset.orrery));
+    document.dispatchEvent(new Event('reveal'));
+    if (focus) {
+      result.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      result.querySelector('[data-focus]').focus({ preventScroll: true });
+    }
+  }
+  form.addEventListener('submit', (e) => { e.preventDefault(); calculate(true); });
+
+  // Come back to an earlier chart in this tab, or take over the date from a sign page.
+  const param = new URLSearchParams(location.search).get('d');
+  let saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem('chart')); } catch {}
+  if (param && param !== saved?.iso) writeDate(form, param);
+  else if (saved?.iso) {
+    f.name.value = saved.name; writeDate(form, saved.iso);
+    if (saved.time) f.hour.value = saved.time.hour, f.minute.value = String(saved.time.minute).padStart(2, '0');
+    if (saved.place) place = saved.place, f.place.value = saved.place.name;
+    calculate(false);
+  }
+</script>

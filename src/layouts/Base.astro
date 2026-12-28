@@ -5,10 +5,13 @@ import '@fontsource-variable/geist';
 import '../styles/global.css';
 import { LANGS, UI } from '../lib/content.js';
 import { LEARN } from '../lib/lore.js';
+import { CHART } from '../lib/cosmos.js';
 
 const { lang, title, description, path = '' } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const t = UI[lang];
+const c = CHART[lang];
+const links = [['chart/', c.nav], ['galaxy/', c.galaxyNav], ['wheel/', t.wheelNav], ['learn/', LEARN[lang].nav]];
 ---
 <!doctype html>
 <html lang={lang}>
@@ -30,11 +33,18 @@ const t = UI[lang];
   <body>
     <header class="nav">
       <a class="logo" href={`${base}${lang}/`}>Star<em>Signed</em></a>
-      <a class="nav-link" href={`${base}${lang}/wheel/`} aria-current={path === 'wheel/' ? 'page' : undefined}>{t.wheelNav}</a>
-      <a class="nav-link" href={`${base}${lang}/learn/`} aria-current={path === 'learn/' ? 'page' : undefined}>{LEARN[lang].nav}</a>
+      <nav class="nav-links" aria-label={c.menu}>
+        {links.map(([p, label]) => <a class="nav-link" href={`${base}${lang}/${p}`} aria-current={path === p ? 'page' : undefined}>{label}</a>)}
+      </nav>
       <nav class="langs" aria-label="Language">
         {LANGS.map((l) => <a href={`${base}${l}/${path}`} aria-current={l === lang ? 'true' : undefined} hreflang={l}>{l.toUpperCase()}</a>)}
       </nav>
+      <details class="menu">
+        <summary>{c.menu}</summary>
+        <nav aria-label={c.menu}>
+          {[['', c.homeNav], ...links].map(([p, label]) => <a href={`${base}${lang}/${p}`} aria-current={path === p ? 'page' : undefined}>{label}</a>)}
+        </nav>
+      </details>
     </header>
     <slot />
     <footer class="footer">
@@ -45,9 +55,15 @@ const t = UI[lang];
       // Scroll reveal: one-shot, then stop observing.
       const io = new IntersectionObserver(
         (entries) => entries.forEach((e) => e.isIntersecting && (e.target.classList.add('in'), io.unobserve(e.target))),
-        { threshold: 0.15, rootMargin: '0px 0px -40px 0px' },
+        { threshold: 0.05, rootMargin: '0px 0px -40px 0px' },
       );
-      document.querySelectorAll('[data-reveal]').forEach((el) => io.observe(el));
+      const observe = () => document.querySelectorAll('[data-reveal]:not(.in)').forEach((el) => io.observe(el));
+      observe();
+      document.addEventListener('reveal', observe); // content rendered later, e.g. the birth chart
+
+      const menu = document.querySelector('.menu') as HTMLDetailsElement;
+      document.addEventListener('click', (e) => { if (!menu.contains(e.target as Node)) menu.open = false; });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.open) menu.open = false, menu.querySelector('summary')!.focus(); });
     </script>
   </body>
 </html>
