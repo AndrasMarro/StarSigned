@@ -1,5 +1,5 @@
 // Birth chart maths on top of astronomy-engine. Loaded only on pages that need it.
-import { Body, Constellation, Ecliptic, Equator, GeoVector, HelioVector, MakeTime, Observer, RotateVector, Rotation_EQJ_ECL, Rotation_EQJ_ECT, SiderealTime, Spherical, VectorFromSphere, e_tilt } from 'astronomy-engine';
+import { Body, Constellation, Ecliptic, Equator, EquatorFromVector, GeoVector, HelioVector, MakeTime, Observer, RotateVector, Rotation_EQJ_ECL, Rotation_EQJ_ECT, Rotation_EQJ_EQD, SiderealTime, Spherical, VectorFromSphere, e_tilt } from 'astronomy-engine';
 import { SIGNS } from './zodiac.js';
 import STARS from './stars.json' with { type: 'json' };
 
@@ -57,7 +57,7 @@ export function angles(date, lat, lon) {
 }
 
 const ASPECTS = [['conjunction', 0], ['sextile', 60], ['square', 90], ['trine', 120], ['opposition', 180]];
-function aspect(a, b, orb) {
+export function aspect(a, b, orb) {
   const sep = Math.abs(diff(a, b));
   const hit = ASPECTS.find(([, deg]) => Math.abs(sep - deg) <= orb);
   return hit && { type: hit[0], orb: Math.abs(sep - hit[1]) };
@@ -141,6 +141,38 @@ export function transits(natal, now) {
   return positions(now).filter((p) => p.id !== 'moon' && p.id !== 'node')
     .flatMap((t) => targets.map((n) => { const hit = aspect(t.lon, n.lon, 3); return hit && { now: t.id, natal: n.id, ...hit }; }))
     .filter(Boolean).sort((a, b) => a.orb - b.orb);
+}
+
+/**
+ * Astrocartography: where on Earth a planet was exactly rising (asc), setting (dsc), culminating (mc) or at its lowest (ic).
+ * mc and ic are meridians (longitudes); asc and dsc are lists of [lat, lon], closed off where the planet never crosses the horizon.
+ */
+export function planetLines(id, date) {
+  const t = MakeTime(date);
+  const eq = EquatorFromVector(RotateVector(Rotation_EQJ_EQD(t), GeoVector(bodyOf(id), t, true)));
+  const mc = diff(eq.ra * 15 - SiderealTime(t) * 15, 0);
+  const asc = [], dsc = [];
+  for (let lat = -72; lat <= 72; lat += 3) {
+    const c = -Math.tan(lat * rad) * Math.tan(eq.dec * rad);
+    if (Math.abs(c) > 1) continue; // circumpolar here
+    const h = Math.acos(c) / rad;
+    asc.push([lat, diff(mc - h, 0)]);
+    dsc.push([lat, diff(mc + h, 0)]);
+  }
+  return { mc, ic: diff(mc + 180, 0), asc, dsc };
+}
+
+/** Planet lines passing near a place, closest first. `km` is measured east-west along the parallel. */
+export function linesNear({ lat, lon }, date, km = 700) {
+  return PLANETS.flatMap((id) => {
+    const l = planetLines(id, date);
+    const lonAt = { mc: l.mc, ic: l.ic };
+    for (const a of ['asc', 'dsc']) {
+      const i = l[a].findIndex(([y]) => y > lat);
+      if (i > 0) { const [y0, x0] = l[a][i - 1], [y1, x1] = l[a][i]; lonAt[a] = x0 + diff(x1, x0) * ((lat - y0) / (y1 - y0)); }
+    }
+    return Object.entries(lonAt).map(([angle, x]) => ({ id, angle, km: Math.abs(diff(x, lon)) * 111.32 * Math.cos(lat * rad) }));
+  }).filter((l) => l.km <= km).sort((a, b) => a.km - b.km);
 }
 
 /** Heliocentric ecliptic position in AU, for the 3D solar system. */

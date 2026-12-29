@@ -10,10 +10,9 @@ export const UI = {
     eyebrow: 'Tropical zodiac · Daily readings',
     heroA: 'Written in',
     heroB: 'the stars.',
-    heroSub: 'Enter your birthday. Discover your sign, your decan and what today holds for you.',
+
     reveal: 'Reveal my sign',
-    skyTitle: 'The sky today',
-    skySub: 'Updated every day, calculated live in your browser.',
+
     moonPhase: 'Moon phase',
     moonIn: 'Moon in',
     sunIn: 'Sun in',
@@ -56,8 +55,7 @@ export const UI = {
     next: 'Next',
     all: 'All signs',
     footer: 'For entertainment. Daily readings are generated, not predicted.',
-    noscript: 'Enable JavaScript to see today’s reading.',
-    wheelNav: 'Wheel',
+
     wheelTitle: 'The zodiac wheel',
     wheelSub: 'Twelve signs, one circle. Drag to spin it, hover or tap a sign to explore.',
     filterAll: 'All',
@@ -76,10 +74,9 @@ export const UI = {
     eyebrow: 'Tropischer Tierkreis · Tageshoroskope',
     heroA: 'In den Sternen',
     heroB: 'geschrieben.',
-    heroSub: 'Gib deinen Geburtstag ein. Entdecke dein Sternzeichen, deine Dekade und was der Tag dir bringt.',
+
     reveal: 'Sternzeichen zeigen',
-    skyTitle: 'Der Himmel heute',
-    skySub: 'Täglich aktuell, live in deinem Browser berechnet.',
+
     moonPhase: 'Mondphase',
     moonIn: 'Mond in',
     sunIn: 'Sonne in',
@@ -122,8 +119,7 @@ export const UI = {
     next: 'Weiter',
     all: 'Alle Zeichen',
     footer: 'Zur Unterhaltung. Tageshoroskope werden generiert, nicht vorhergesagt.',
-    noscript: 'Aktiviere JavaScript, um das heutige Horoskop zu sehen.',
-    wheelNav: 'Tierkreis',
+
     wheelTitle: 'Der Tierkreis',
     wheelSub: 'Zwölf Zeichen, ein Kreis. Zum Drehen ziehen, Zeichen antippen oder darüberfahren.',
     filterAll: 'Alle',
@@ -445,7 +441,7 @@ export const INFO = {
       'Das Haus des Verborgenen: Unterbewusstsein, Rückzug, Träume, Abschlüsse und Spiritualität.',
     ],
     houseIntro: 'Im natürlichen Tierkreis ist jedes Zeichen einem der zwölf Häuser zugeordnet, den Lebensbereichen eines Geburtshoroskops.',
-    body: (name, part) => `Die medizinische Astrologie ordnet den Tierkreis dem Körper zu, vom Widder am Kopf bis zu den Fischen an den Füßen. ${name} steht für ${part}: traditionell eine Quelle der Stärke und ein Bereich, der besondere Pflege verdient.`,
+    body: (name, part) => `Die medizinische Astrologie ordnet den Tierkreis dem Körper zu, vom Widder am Kopf bis zu den Fischen an den Füßen. Das Zeichen ${name} steht für ${part}: traditionell eine Quelle der Stärke und ein Bereich, der besondere Pflege verdient.`,
     polarity: {
       yang: 'Yang: aktiv, nach außen gerichtet und ausdrucksstark. Feuer- und Luftzeichen lenken ihre Energie in die Welt hinaus.',
       yin: 'Yin: empfangend, nach innen gerichtet und nachdenklich. Erd- und Wasserzeichen sammeln Energie und wirken von innen heraus.',

@@ -1,0 +1,38 @@
+---
+// One set of birth details. id keeps labels unique when a page has two (match). compact folds time and place away.
+import BirthDate from './BirthDate.astro';
+import { CHART } from '../lib/cosmos.js';
+import { PAIR } from '../lib/ui.js';
+const { lang, id = 'me', compact = false } = Astro.props;
+const t = CHART[lang];
+const More = compact ? 'details' : 'div';
+---
+<div class="person" data-person={id}>
+  <div class="field">
+    <label for={`${id}-name`}>{compact ? PAIR[lang].name : t.name} <span class="muted">({t.optional})</span></label>
+    <input id={`${id}-name`} name="name" type="text" maxlength="80" autocomplete={compact ? 'off' : 'name'} aria-describedby={compact ? undefined : `${id}-name-hint`} />
+    {!compact && <p id={`${id}-name-hint`} class="muted small">{t.nameHint}</p>}
+  </div>
+  <div class="field">
+    <BirthDate lang={lang} describedby={`${id}-err-date`} autofill={!compact} />
+    <p id={`${id}-err-date`} class="error" role="alert" data-err="date" hidden></p>
+  </div>
+  <More class="person-more">
+    {compact && <summary>{PAIR[lang].details}</summary>}
+    <div class="field">
+      <div class="bdate time" role="group" aria-label={t.time}>
+        <label><span>{t.hour}</span><input name="hour" type="text" inputmode="numeric" maxlength="2" placeholder="14" aria-describedby={`${id}-time-hint ${id}-err-time`} /></label>
+        <label><span>{t.minute}</span><input name="minute" type="text" inputmode="numeric" maxlength="2" placeholder="30" aria-describedby={`${id}-time-hint ${id}-err-time`} /></label>
+      </div>
+      <p id={`${id}-time-hint`} class="muted small">{t.time} ({t.optional}). {t.timeHint}</p>
+      <p id={`${id}-err-time`} class="error" role="alert" data-err="time" hidden></p>
+    </div>
+    <div class="field combo">
+      <label for={`${id}-place`}>{t.place} <span class="muted">({t.optional})</span></label>
+      <input id={`${id}-place`} name="place" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls={`${id}-places`} aria-autocomplete="list" aria-describedby={`${id}-place-hint ${id}-err-place`} />
+      <ul id={`${id}-places`} role="listbox" aria-label={t.place} hidden></ul>
+      <p id={`${id}-place-hint`} class="muted small">{t.placeHint}</p>
+      <p id={`${id}-err-place`} class="error" role="alert" data-err="place" hidden></p>
+    </div>
+  </More>
+</div>

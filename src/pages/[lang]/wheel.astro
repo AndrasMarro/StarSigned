@@ -1,5 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
+import TopicNav from '../../components/TopicNav.astro';
+import { EXPLORE } from '../../lib/ui.js';
 import { LANGS, UI, SIGN_TEXT, TERMS, INFO } from '../../lib/content.js';
 import { SIGNS, glyph } from '../../lib/zodiac.js';
 
@@ -22,11 +24,10 @@ const segment = (i) => {
 };
 const ticks = Array.from({ length: 72 }, (_, k) => [pt(380, k * 5), pt(k % 6 ? 388 : 396, k * 5)]);
 ---
-<Base lang={lang} path="wheel/" title={`${t.wheelTitle} · StarSigned`} description={t.wheelSub}>
+<Base lang={lang} path="wheel/" crumb={EXPLORE[lang].cards.wheel[0]} title={`${t.wheelTitle} · StarSigned`} description={t.wheelSub}>
   <main>
     <section class="wheel-page">
       <header class="wheel-head">
-        <p class="eyebrow reveal" style="--i:0">{t.signsTitle}</p>
         <h1 class="hero-heading reveal" style="--i:1">{t.wheelTitle}</h1>
         <p class="hero-sub reveal" style="--i:2">{t.wheelSub}</p>
       </header>
@@ -99,6 +100,7 @@ const ticks = Array.from({ length: 72 }, (_, k) => [pt(380, k * 5), pt(k % 6 ? 3
         ))}
       </div>
     </section>
+    <TopicNav lang={lang} topic="wheel" />
   </main>
 </Base>
 
@@ -151,23 +153,25 @@ const ticks = Array.from({ length: 72 }, (_, k) => [pt(380, k * 5), pt(k % 6 ? 3
   svg.addEventListener('pointerdown', (e) => {
     pointerType = e.pointerType;
     if (drag) return; // ignore extra touches
-    drag = { a: pointerAngle(e), t: performance.now(), moved: 0, v: 0, id: e.pointerId };
+    drag = { x: e.clientX, a: pointerAngle(e), t: performance.now(), moved: 0, v: 0, id: e.pointerId };
   });
   svg.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const a = pointerAngle(e);
-    const d = ((a - drag.a + 540) % 360) - 180;
+    // Touch: vertical swipes scroll the page, sideways swipes turn the wheel, also across its middle.
+    const r = svg.getBoundingClientRect();
+    const d = e.pointerType === 'mouse' ? ((a - drag.a + 540) % 360) - 180 : ((e.clientX - drag.x) * (e.clientY < r.top + r.height / 2 ? 115 : -115)) / r.width;
     const tt = performance.now();
     drag.moved += Math.abs(d);
     if (drag.moved > 4 && !svg.hasPointerCapture(e.pointerId)) svg.setPointerCapture(e.pointerId);
     drag.v = (d / Math.max(1, tt - drag.t)) * 1000;
-    Object.assign(drag, { a, t: tt });
+    Object.assign(drag, { x: e.clientX, a, t: tt });
     angle += d;
     render();
   });
   const release = (e) => {
     if (!drag || e.pointerId !== drag.id) return;
-    if (drag.moved > 4) {
+    if (drag.moved > 4 && e.type === 'pointerup') {
       speed = Math.max(-720, Math.min(720, drag.v)); // fling, then settle back to drift
       svg.addEventListener('click', (c) => c.preventDefault(), { capture: true, once: true });
     }

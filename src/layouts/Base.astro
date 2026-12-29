@@ -3,21 +3,29 @@ import '@fontsource/instrument-serif/400.css';
 import '@fontsource/instrument-serif/400-italic.css';
 import '@fontsource-variable/geist';
 import '../styles/global.css';
+import '../styles/app.css';
+import Icon from '../components/Icon.astro';
 import { LANGS, UI } from '../lib/content.js';
-import { LEARN } from '../lib/lore.js';
-import { CHART } from '../lib/cosmos.js';
+import { NAV, EXPLORE } from '../lib/ui.js';
+import { rng } from '../lib/zodiac.js';
 
-const { lang, title, description, path = '', noindex = false } = Astro.props;
+// crumb: label of the current page when it sits below Explore.
+const { lang, title, description, path = '', noindex = false, crumb } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
-const t = UI[lang];
-const c = CHART[lang];
-const links = [['chart/', c.nav], ['galaxy/', c.galaxyNav], ['wheel/', t.wheelNav], ['learn/', LEARN[lang].nav]];
+const t = UI[lang], n = NAV[lang];
+const main = ['home', 'today', 'chart', 'match', 'explore'];
+const href = (id) => `${base}${lang}/${id === 'home' ? '' : id + '/'}`;
+const section = noindex ? null : path === '' ? 'home' : ['today/', 'chart/', 'match/'].includes(path) ? path.slice(0, -1) : 'explore';
+
+// One quiet star field behind every page.
+const r = rng('stars');
+const stars = Array.from({ length: 130 }, () => [r() * 100, r() * 100, 0.4 + r() * 1.2, 0.12 + r() * 0.5]);
 ---
 <!doctype html>
 <html lang={lang}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#0b0a0d" />
     <title>{title}</title>
@@ -40,27 +48,40 @@ const links = [['chart/', c.nav], ['galaxy/', c.galaxyNav], ['wheel/', t.wheelNa
     <script is:inline>document.documentElement.classList.add('js');</script>
   </head>
   <body>
+    <a class="skip" href="#main">{n.skip}</a>
+    <noscript><p class="noscript">{n.noscript}</p></noscript>
+    <div class="sky-bg" aria-hidden="true">
+      {stars.map(([x, y, s, o]) => <i style={`left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;width:${s.toFixed(1)}px;height:${s.toFixed(1)}px;opacity:${o.toFixed(2)}`}></i>)}
+    </div>
     <header class="nav">
-      <a class="logo" href={`${base}${lang}/`}>Star<em>Signed</em></a>
-      <nav class="nav-links" aria-label={c.menu}>
-        {links.map(([p, label]) => <a class="nav-link" href={`${base}${lang}/${p}`} aria-current={path === p ? 'page' : undefined}>{label}</a>)}
+      <a class="logo" href={href('home')}>Star<em>Signed</em></a>
+      <nav class="nav-links" aria-label={n.main}>
+        {main.slice(1).map((id) => <a class="nav-link" href={href(id)} aria-current={section === id ? 'page' : undefined}>{n[id]}</a>)}
       </nav>
-      <nav class="langs" aria-label="Language">
+      <nav class="langs" aria-label={n.language}>
         {LANGS.map((l) => <a href={`${base}${l}/${path}`} aria-current={l === lang ? 'true' : undefined} hreflang={l}>{l.toUpperCase()}</a>)}
       </nav>
-      <details class="menu">
-        <summary>{c.menu}</summary>
-        <nav aria-label={c.menu}>
-          {[['', c.homeNav], ...links].map(([p, label]) => <a href={`${base}${lang}/${p}`} aria-current={path === p ? 'page' : undefined}>{label}</a>)}
-        </nav>
-      </details>
     </header>
-    <slot />
+    <div id="main" tabindex="-1">
+      {crumb && (
+        <nav class="crumbs" aria-label={n.crumbs}>
+          <a href={href('explore')}>{n.explore}</a><span aria-hidden="true">/</span><span aria-current="page">{crumb}</span>
+        </nav>
+      )}
+      <slot />
+    </div>
     <footer class="footer">
-      <span>© {new Date().getFullYear()} StarSigned</span>
-      <span>{t.footer}</span>
+      <nav class="footer-nav" aria-label="Footer">
+        <div>{main.map((id) => <a href={href(id)}>{n[id]}</a>)}</div>
+        <div>{Object.entries(EXPLORE[lang].cards).map(([id, [label]]) => <a href={href(id)}>{label}</a>)}</div>
+      </nav>
+      <p>{t.footer} © {new Date().getFullYear()} StarSigned</p>
     </footer>
+    <nav class="tabbar" aria-label={n.main}>
+      {main.map((id) => <a href={href(id)} aria-current={section === id ? 'page' : undefined}><Icon name={id} /><span>{n[id]}</span></a>)}
+    </nav>
     <script>
+      import { meteors } from '../lib/meteors.js';
       // Scroll reveal: one-shot, then stop observing.
       const io = new IntersectionObserver(
         (entries) => entries.forEach((e) => e.isIntersecting && (e.target.classList.add('in'), io.unobserve(e.target))),
@@ -69,10 +90,9 @@ const links = [['chart/', c.nav], ['galaxy/', c.galaxyNav], ['wheel/', t.wheelNa
       const observe = () => document.querySelectorAll('[data-reveal]:not(.in)').forEach((el) => io.observe(el));
       observe();
       document.addEventListener('reveal', observe); // content rendered later, e.g. the birth chart
-
-      const menu = document.querySelector('.menu') as HTMLDetailsElement;
-      document.addEventListener('click', (e) => { if (!menu.contains(e.target as Node)) menu.open = false; });
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.open) menu.open = false, menu.querySelector('summary')!.focus(); });
+      meteors();
+      // Switching language keeps the open tab and date.
+      document.querySelectorAll('.langs a').forEach((a) => a.addEventListener('click', () => { a.href = a.href.split(/[?#]/)[0] + location.search + location.hash; }));
     </script>
   </body>
 </html>

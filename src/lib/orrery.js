@@ -17,17 +17,22 @@ const RING = 1.32;
 /** Compress distances: 30 AU would otherwise push the inner planets into the Sun. */
 const squash = ([x, y, z]) => { const r = Math.hypot(x, y, z); const k = (0.225 * r ** 0.42) / r; return [x * k, y * k, z * k]; };
 
-export function orrery(canvas, lang, date = new Date()) {
+/** onSelect(id) makes planets selectable by click or tap. */
+export function orrery(canvas, lang, date = new Date(), onSelect) {
   const ids = Object.keys(LOOK);
   const orbits = Object.fromEntries(ids.map((id) => [id, Array.from({ length: 97 }, (_, i) => squash(helio(id, new Date(+date + (i / 96) * LOOK[id][3] * 86400000))))]));
   const r = rng('sphere');
   const dust = Array.from({ length: 220 }, () => { const z = r() * 2 - 1, a = r() * 6.283, k = Math.sqrt(1 - z * z); return [[1.9 * k * Math.cos(a), 1.9 * k * Math.sin(a), 1.9 * z], r()]; });
   const stars = STARS.map((n) => [starDir(n).map((v) => v * 1.62), STAR_TEXT[lang][n][0]]);
-  let pos;
+  let pos, hits = [], selected = null;
   const set = (d) => { pos = ids.map((id) => [id, squash(helio(id, d))]); };
   set(date);
 
-  const scene = mount(canvas, { pitch: 0.95, yaw: 0.4, spin: 0.04, size: 0.76, distance: 4.2, draw(ctx, view, { w }) {
+  const scene = mount(canvas, { pitch: 0.95, yaw: 0.4, spin: 0.04, size: 0.76, distance: 4.2, onTap: onSelect && ((x, y) => {
+    const near = hits.map((t) => ({ id: t.id, d: Math.hypot(t.x - x, t.y - y) - t.r })).sort((a, b) => a.d - b.d)[0];
+    if (near && near.d < 22) select(near.id);
+  }), draw(ctx, view, { w }) {
+    hits = [];
     const small = w < 520, k = small ? 0.72 : 1;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const [p, m] of dust) { const q = view.at(p); ctx.globalAlpha = 0.12 + m * 0.45; ctx.fillStyle = '#f2ede4'; ctx.fillRect(q.x, q.y, 0.6 + m, 0.6 + m); }
@@ -59,21 +64,28 @@ export function orrery(canvas, lang, date = new Date()) {
     const things = [...pos.map(([id, p]) => ({ id, p, q: view.at(p) })), { id: 'sun', q: sun }].sort((a, b) => a.q.z - b.q.z);
     const names = [];
     for (const { id, p, q } of things) {
+      hits.push({ id, x: q.x, y: q.y, r: id === 'sun' ? 14 : (LOOK[id][0] * k * q.s) / sun.s });
+      if (id === selected) { ctx.strokeStyle = '#c8a96a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(q.x, q.y, hits.at(-1).r * (id === 'saturn' ? 2.2 : 1) + 7, 0, 7); ctx.stroke(); ctx.lineWidth = 1; }
       if (id === 'sun') { glow(ctx, q, 46 * k, '#ffcf7a', 0.55); glow(ctx, q, 20 * k, '#fff3d6'); ctx.fillStyle = '#ffe9b8'; ctx.beginPath(); ctx.arc(q.x, q.y, 9 * k, 0, 7); ctx.fill(); continue; }
       const [size, light, shade] = LOOK[id];
       const rad = (size * k * q.s) / sun.s;
       if (id === 'saturn') ring(ctx, view, p, rad / q.s, false);
       sphere(ctx, q, rad, sun, [light, shade]);
       if (id === 'saturn') ring(ctx, view, p, rad / q.s, true);
-      names.push([id, q.x, q.y - rad * (id === 'saturn' ? 1.8 : 1) - 9]);
+      names.push([id, q.x, q.y, rad * (id === 'saturn' ? 1.8 : 1) + 9]);
     }
     // Labels last, most important first: Earth, planets, then stars.
     const label = labeler(ctx);
+    for (const t of hits) label.block(t.x, t.y, t.r * 0.9);
     names.sort((a, b) => (b[0] === 'earth') - (a[0] === 'earth') || ids.indexOf(a[0]) - ids.indexOf(b[0]));
-    for (const [id, x, y] of names) label(id === 'earth' ? EARTH[lang] : POINTS[lang][id][0], x, y, `${small ? 11 : 12}px ${FONT}`, id === 'earth' ? '#f2ede4' : 'rgb(242 237 228 / 0.75)');
+    for (const [id, x, y, up] of names) {
+      const put = (dy) => label(id === 'earth' ? EARTH[lang] : POINTS[lang][id][0], x, y + dy, `${small ? 11 : 12}px ${FONT}`, id === 'earth' ? '#f2ede4' : 'rgb(242 237 228 / 0.75)');
+      put(-up) || put(up);
+    }
     for (const [p, name] of stars) { const q = view.at(p); label(name, q.x, q.y + 14, `11px ${FONT}`, 'rgb(242 237 228 / 0.55)'); }
   } });
-  return { set(d) { set(d); scene.repaint(); } };
+  function select(id) { selected = id; scene.repaint(); onSelect(id); }
+  return { select, set(d) { set(d); scene.repaint(); } };
 }
 
 /** Saturn's rings, tilted 27 degrees; drawn in two halves so they pass behind and in front of the planet. */

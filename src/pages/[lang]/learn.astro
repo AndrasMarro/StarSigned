@@ -1,6 +1,9 @@
 ---
 import Base from '../../layouts/Base.astro';
+import TopicNav from '../../components/TopicNav.astro';
+import { EXPLORE } from '../../lib/ui.js';
 import { LANGS } from '../../lib/content.js';
+import { HISTORY_MORE } from '../../lib/atlas.js';
 import { LEARN } from '../../lib/lore.js';
 import { SIGNS, glyph } from '../../lib/zodiac.js';
 
@@ -10,10 +13,9 @@ const { lang } = Astro.params;
 const L = LEARN[lang];
 const at = (r, deg) => [r * Math.cos((deg * Math.PI) / 180), -r * Math.sin((deg * Math.PI) / 180)];
 ---
-<Base lang={lang} path="learn/" title={`${L.title} · StarSigned`} description={L.sub}>
+<Base lang={lang} path="learn/" crumb={EXPLORE[lang].cards.learn[0]} title={`${L.title} · StarSigned`} description={L.sub}>
   <main>
-    <section class="sign-hero learn-hero">
-      <p class="eyebrow reveal" style="--i:0">StarSigned · {L.nav}</p>
+    <section class="topic-hero">
       <h1 class="hero-heading reveal" style="--i:1">{L.title}</h1>
       <p class="hero-sub reveal" style="--i:2">{L.sub}</p>
     </section>
@@ -25,6 +27,11 @@ const at = (r, deg) => [r * Math.cos((deg * Math.PI) / 180), -r * Math.sin((deg 
           <li><span class="eyebrow">{when}</span><p>{what}</p></li>
         ))}
       </ol>
+    </section>
+
+    <section class="section">
+      <header class="section-head" data-reveal><h2>{EXPLORE[lang].more}</h2></header>
+      <div class="stories stagger" data-reveal>{HISTORY_MORE[lang].map(([title, text]) => <details name="story"><summary><h3>{title}</h3></summary><p>{text}</p></details>)}</div>
     </section>
 
     <section class="section">
@@ -76,5 +83,6 @@ const at = (r, deg) => [r * Math.cos((deg * Math.PI) / 180), -r * Math.sin((deg 
         {L.facts.map((f) => <li>{f}</li>)}
       </ul>
     </section>
+    <TopicNav lang={lang} topic="learn" />
   </main>
 </Base>

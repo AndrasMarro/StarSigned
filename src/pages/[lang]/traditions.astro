@@ -1,0 +1,57 @@
+---
+import Base from '../../layouts/Base.astro';
+import TopicNav from '../../components/TopicNav.astro';
+import { LANGS, UI } from '../../lib/content.js';
+import { GALAXY, MAYA } from '../../lib/cosmos.js';
+import { EXPLORE, ME } from '../../lib/ui.js';
+import { BIRTH_MOON, ELEMENT_CN, NAKSHATRA, ZODIAC_CN } from '../../lib/atlas.js';
+
+export const getStaticPaths = () => LANGS.map((lang) => ({ params: { lang } }));
+const { lang } = Astro.params;
+const t = EXPLORE[lang], g = GALAXY[lang], m = ME[lang];
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const CN = ZODIAC_CN[lang];
+const HAN = ['鼠', '牛', '虎', '兔', '龍', '蛇', '馬', '羊', '猴', '雞', '狗', '豬'];
+const thisYear = new Date().getFullYear();
+const years = (i) => [0, 1, 2, 3, 4].map((k) => thisYear - ((((thisYear - 4 - i) % 12) + 12) % 12) - k * 12).reverse();
+const sections = [['cn', t.cnTitle], ['moon', t.moonTitle], ['nakshatra', t.nakTitle], ['maya', g.mayaTitle]];
+const moonPath = (i) => { const p = i / 8, k = Math.cos(2 * Math.PI * p), wax = p < 0.5; return i === 0 ? '' : `M0,-40A40,40 0 0 ${wax ? 1 : 0} 0,40A${Math.abs(40 * k)},40 0 0 ${k > 0 === wax ? 0 : 1} 0,-40Z`; };
+---
+<Base lang={lang} path="traditions/" crumb={t.cards.traditions[0]} title={`${t.traditionsTitle} · StarSigned`} description={t.cards.traditions[1]}>
+  <main class="page">
+    <header class="page-head"><h1>{t.traditionsTitle}</h1><p class="page-sub">{t.traditionsSub}</p>
+      <nav class="jump" aria-label={t.traditionsTitle}>{sections.map(([id, l]) => <a href={`#${id}`}>{l}</a>)}</nav>
+    </header>
+    <section class="block" id="cn">
+      <h2>{t.cnTitle}</h2><p class="muted measure">{t.cnSub}</p>
+      <div class="cn-grid">
+        {CN.map((a, i) => <article><span class="han" lang="zh-Hant" aria-hidden="true">{HAN[i]}</span><h3>{a.name}</h3><p>{a.text}</p><p class="muted small">{t.recent}: {years(i).join(', ')}</p><p class="small">{m.best}: {a.best.map((b) => CN[b].name).join(', ')}</p></article>)}
+      </div>
+      <ul class="number-list elements-cn">{ELEMENT_CN[lang].map((e) => <li><b>{e.name}</b><span>{e.text}</span></li>)}</ul>
+    </section>
+    <section class="block" id="moon">
+      <h2>{t.moonTitle}</h2><p class="muted measure">{t.moonSub}</p>
+      <div class="moons">{BIRTH_MOON[lang].map((b, i) => <article><svg viewBox="-44 -44 88 88" aria-hidden="true"><circle r="40" class="moon-dark" /><path class="moon-lit" d={moonPath(i)} /></svg><h3>{b.title}</h3><p class="muted small">{UI[lang].phases[i]}</p><p>{b.text}</p></article>)}</div>
+    </section>
+    <section class="block" id="nakshatra">
+      <h2>{t.nakTitle}</h2><p class="muted measure">{t.nakSub}</p>
+      <details class="fold"><summary>{t.showAll}</summary>
+      <ol class="nak">{NAKSHATRA[lang].map((n) => <li><strong>{n.name}</strong><span class="muted small">{n.symbol}</span><span>{n.text}</span></li>)}</ol>
+      </details>
+    </section>
+    <section class="block" id="maya">
+      <h2>{g.mayaTitle}</h2><p class="muted measure">{g.mayaSub}</p>
+      <details class="fold"><summary>{t.showAll}</summary>
+      <ol class="maya">{MAYA[lang].map(([name, word, key]) => <li><strong>{name}</strong><span>{word}</span><span class="muted small">{key}</span></li>)}</ol>
+      </details>
+    </section>
+    <p class="block"><a class="cta" href={`${base}${lang}/chart/#more`}>{t.yourOwn}</a></p>
+    <TopicNav lang={lang} topic="traditions" />
+  </main>
+</Base>
+<script>
+  // A jump link also opens the list behind it.
+  const open = () => document.getElementById(location.hash.slice(1))?.querySelector('details')?.setAttribute('open', '');
+  addEventListener('hashchange', open);
+  open();
+</script>
