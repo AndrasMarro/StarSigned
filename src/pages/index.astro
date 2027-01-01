@@ -6,6 +6,12 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
   <head>
     <meta charset="utf-8" />
     <title>StarSigned</title>
+    <meta name="description" content="Your birth chart, daily horoscope and a 3D world map, calculated entirely in the browser." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="StarSigned" />
+    <meta property="og:description" content="Your birth chart, daily horoscope and a 3D world map, calculated entirely in the browser." />
+    <meta property="og:image" content={new URL(`${base}og.jpg`, Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta http-equiv="refresh" content={`0; url=${base}en/`} />
     <link rel="canonical" href={`${base}en/`} />
     <script is:inline define:vars={{ base }}>
